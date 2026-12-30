@@ -114,6 +114,12 @@ Run subscription-only and unavailable-subscription checks in their documented se
 
 Independent reviewers checked session binding, execution attribution, queue behavior, filesystem boundaries, cancellation, configured save hooks, profile grants, test isolation, and documentation. Findings were corrected and re-reviewed. The PR carries the exact commits and dispositions; local agent review does not supply a GitHub approval from another account.
 
+## Fresh-install dependency compatibility
+
+The first PR CI run passed its locked Python and frontend tests, then failed while importing the newly installed wheel. The public-index resolver selected `aidialog==0.0.61`, which lacks `fence_call_re` required by `python-fastllm==0.0.63`. The package now explicitly requires `aidialog==0.0.35`, the version already in the tested lockfile. The lock update changes no resolved package versions. The existing fresh-wheel CI import check remains the regression gate. The rebuilt wheel installed from the public index in a new environment with 109 compatible packages, and isolated API and handler imports passed. The focused artifact, backend and runtime suite passed 118 tests.
+
+The two cancelled macOS ARM runtime jobs had no runner and no executed steps. GitHub reported hosted-runner capacity constraints. Retry those variants on the new head; do not remove their required checks or infer a runtime failure from a job that never started.
+
 ## Remaining work
 
-This source checkpoint does not bump a version, build release artifacts, publish PyPI, tag Git, or deploy the site. A later release needs its own reviewed release PR and the checks in [releasing](releasing.md). The phase 1b capture composites and phase 2 notebook delegation remain deferred. A later kernel-execution proposal is separate from these native cell handoffs and Agent's fresh subprocess tools.
+This source checkpoint does not bump a version, publish PyPI, tag Git, or deploy the site. A later release needs its own reviewed release PR and the checks in [releasing](releasing.md). The phase 1b capture composites and phase 2 notebook delegation remain deferred. A later kernel-execution proposal is separate from these native cell handoffs and Agent's fresh subprocess tools.
