@@ -67,6 +67,9 @@ def _final(model: str, key: str, results: list[ToolResult]) -> Completion:
         assert "read_only_values" in str(parsed[-1]) and "[3, 5, 8]" in str(parsed[-1])
     elif key == "core-files":
         assert NOTE_TEXT.strip() in str(parsed[-1])
+    elif key == "core-search":
+        assert isinstance(parsed[0], dict)
+        assert any(item.get("path") == NOTE_FILE for item in parsed[0]["entries"])
     elif key == "agent-create":
         assert isinstance(parsed[0], dict) and parsed[0].get("sha256") == hashlib.sha256(FIRST_SCRIPT.encode()).hexdigest()
         assert "inserted markdown cell" in str(parsed[-1]).lower()
@@ -84,6 +87,7 @@ def _final(model: str, key: str, results: list[ToolResult]) -> Completion:
     explanation = {
         "core-cells": "The live cell source defines read_only_values as [3, 5, 8] when run. Reading its source did not execute it.",
         "core-files": "The notebook folder contains the small lesson note. Its text says this is a disposable server folder.",
+        "core-search": "The scoped search found the literal phrase in lesson_note.txt. Search only read saved text; it did not edit files. The result lists all observed matching paths and its truncation flag.",
         "agent-create": "The server created agent_lesson.py without overwriting a file. A separate Markdown note was inserted into the live notebook.",
         "agent-check": "The server read the first script and replaced it only after its observed SHA-256 matched. The revised script prints the sum and mean.",
         "agent-run": "A fresh Python subprocess verified the edited server file by its SHA-256, then ran that same file. This did not use the live notebook namespace.",
@@ -112,6 +116,9 @@ def maybe_complete(model: str, messages: list, tools: list) -> Completion | None
     elif "List the files available in this notebook’s server folder" in question:
         key = "core-files"
         sequence = [("server_list_files", {}), ("server_read_file", {"path": NOTE_FILE})]
+    elif "Search this notebook’s authorized server folder for the literal phrase" in question:
+        key = "core-search"
+        sequence = [("server_search_files", {"query": "disposable server folder"})]
     elif "Create `agent_lesson.py` in the authorized server folder" in question:
         key = "agent-create"
         sequence = [("server_create_file", {"path": "agent_lesson.py", "content": FIRST_SCRIPT}),

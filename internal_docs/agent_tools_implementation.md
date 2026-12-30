@@ -104,7 +104,7 @@ In the current runner, background commands could not resolve external hosts, and
 | Preview distributions | Wheel and source archive built and passed the artifact checker; nothing published. |
 | Public API documentation | 158 of 158 typed and documented entries. |
 | Rendered documentation | 73 pages, 34 saved notebooks, 99 tool rows; local links and anchors passed. |
-| Saved answers and executed-tool evidence | 47 focused checks passed; all 16 new answers have observed effects. |
+| Saved answers and executed-tool evidence | 47 focused checks passed; all 17 new answers have observed effects. |
 | Browser regression coverage | 132 distinct tests passed across the broad run and focused reruns, including the fake subscription transport. |
 | Three worked lessons | One opt-in capture passed with real server, kernel, files and subprocess effects. |
 
@@ -121,6 +121,12 @@ The first PR CI run passed its locked Python and frontend tests, then failed whi
 The rebuilt wheel installed from the public index in a new environment with 109 compatible packages, and isolated API and handler imports passed. The focused artifact, backend and runtime suite passed 118 tests.
 
 The two cancelled macOS ARM runtime jobs had no runner and no executed steps. GitHub reported hosted-runner capacity constraints. Retry those variants on the new head; do not remove their required checks or infer a runtime failure from a job that never started.
+
+## Example explanations follow-up
+
+The website now explains the three lessons in the same tools-and-applications format as the earlier gallery. Each lesson includes learning goals, direct Python or manual JupyterLab steps, AI questions, expected results, and adaptation ideas. The automatic-tools lesson ships `lesson_note.txt` and demonstrates all five scoped file tools, including literal search. Its search can also match the saved notebook containing the query.
+
+A refreshed isolated run captured 17 completed answers and readable observed-call tables beside their linked answers. Evidence notes have tool declarations disabled, so quoted result text cannot change a later question's menu. Existing receipt proofs and native source hashes remain checked. The saved answers still identify the deterministic provider; they do not claim an external model planning trial.
 
 ## Remaining work
 

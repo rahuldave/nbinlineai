@@ -76,7 +76,41 @@ Import the functions from `nbinlineai.tools` before declaring them. `insert_tool
 
 `insert_code` remains an unexecuted draft for you to review. Use `run_and_prompt` when you want visible native execution followed by a separate AI question that receives its actual bounded result. See the [notebook handoff example](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html) and [editing and running](manual/editing-and-running.md).
 
+## Compare a Python call with an AI question
+
+The handoff lesson shows both routes with the same live data. Run this setup in a Python cell:
+
+```python
+from nbinlineai.tools import run_and_prompt
+
+scores = [2, 4, 6]
+```
+
+For the direct route, run a separate Python cell:
+
+```python
+receipt = run_and_prompt(
+    content="print(sum(scores))",
+    prompt="Explain the actual output from the completed code step.",
+)
+```
+
+The caller finishes before the new code cell runs. That cell prints `12`; a separate AI question then receives its actual result. Inspect the receipt in a later cell and read the inserted output. A `scheduled` receipt alone does not establish success.
+
+For the AI route, offer the imported function in an AI question:
+
+```text
+Use &`run_and_prompt` with content="print(sum(scores))" and
+prompt="Explain the actual output from the completed code step."
+```
+
+The model chooses and submits the tool call. The same notebook queue performs the native code execution and follow-up. Try each route once in its own disposable copy to compare the results without duplicating the work.
+
+The automatic `server_*` schemas have no Python import route. Compare their AI questions with ordinary JupyterLab file-browser actions instead. Existing kernel file tools such as `view_file` remain callable from Python, with the different path rules described above.
+
 ## Try the examples
+
+Each walkthrough explains its setup, direct or manual route, AI route, observed results, and ways to adapt it. The [website example guide](examples.md#automatic-tools-and-native-handoffs) gives a reading order and links to the relevant cells.
 
 - [Automatic tools](https://rahuldave.com/nbinlineai/notebooks/automatic-tools.html): read with Core, then opt into Agent for edits and commands. [Editable source](https://github.com/rahuldave/nbinlineai/blob/main/examples/automatic-tools.ipynb).
 - [Tool groups and aliases](https://rahuldave.com/nbinlineai/notebooks/tool-groups.html) uses None and explicit imports, groups, and custom names. [Editable source](https://github.com/rahuldave/nbinlineai/blob/main/examples/tool-groups.ipynb).

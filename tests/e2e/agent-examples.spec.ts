@@ -184,9 +184,27 @@ function trace(book: any, id: string): void {
     }
     Object.assign(call, proof(book, call.name, call, childId, codeId));
   }
-  book.cells.push({ cell_type: 'markdown', id: id + '-worked-trace',
-    source: 'Observed deterministic provider request and real tool effects for ' + id + '.',
-    metadata: { nbinlineaiWorkedEvidence: { questionCellId: id,
+  const excerpt = (raw: string): string => {
+    let value = raw;
+    try { const decoded = JSON.parse(raw); if (typeof decoded === 'string') value = decoded; } catch { /* Plain reply. */ }
+    return value.slice(0, 500).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;').replaceAll('|', '\\|').replaceAll('\r', '').replaceAll('\n', '<br>');
+  };
+  const rows = observed.map(call => '| `' + call.name + '` | ' + call.resultState +
+    ' | ' + excerpt(String(call.result || '')) + ' |');
+  const native = observed.filter(call => call.resultState === 'scheduled').map(call =>
+    '\nNative successor [' + call.codeCellId + '](#' + call.codeCellId +
+    ') has saved execution count ' + call.executionCount + ' and non-error output.');
+  const answerIndex = book.cells.findIndex((item: any) => item.metadata?.nbinlineai?.isOutputCell &&
+    item.metadata.nbinlineai.promptCellId === id);
+  expect(answerIndex, 'linked answer before its observed calls').toBeGreaterThanOrEqual(0);
+  book.cells.splice(answerIndex + 1, 0, { cell_type: 'markdown', id: id + '-worked-trace',
+    source: observed.length
+      ? '**Observed tool calls for the answer above** (deterministic provider; real effects, long results shortened).\n\n' +
+        '| Tool | Result state | Observed result excerpt |\n| --- | --- | --- |\n' + rows.join('\n') + native.join('\n')
+      : '**Observed follow-up for the answer above** (deterministic provider).\n\n' +
+        'This follow-up made no tool call. It answered from the attributed native execution result supplied to it.',
+    metadata: { nbinlineai: { toolsInclude: false }, nbinlineaiWorkedEvidence: { questionCellId: id,
       observedTools: observed.map(item => {
         const { result: _result, ...record } = item;
         return record;
@@ -283,7 +301,7 @@ async function exportBook(page: Page, request: APIRequestContext, headers: Recor
   expect(disposableRoot, 'actual disposable root from shell tool result').toBeTruthy();
   expect(disposableRoot).toMatch(/^\//);
   for (const item of book.cells) {
-    if (item.metadata?.nbinlineai?.isOutputCell) {
+    if (item.cell_type === 'markdown') {
       item.source = source(item).replaceAll(disposableRoot!, '[disposable kernel directory]');
     }
   }
@@ -321,13 +339,12 @@ test('capture the three exact public lessons with live effects', async ({ page, 
   watch(page);
 
   let path = await open(page, request, headers, 'automatic-tools');
-  const auto = ['auto-core-cells', 'auto-core-files', 'auto-agent-create',
+  const auto = ['auto-core-cells', 'auto-core-files', 'auto-core-search', 'auto-agent-create',
     'auto-agent-check', 'auto-agent-run', 'auto-agent-shell'];
-  await runQuestion(page, request, path, auto[0]);
-  await runQuestion(page, request, path, auto[1]);
+  for (const id of auto.slice(0, 3)) await runQuestion(page, request, path, id);
   expect(cell(await sync(page, request, path), 'auto-values').execution_count).toBeNull();
   await panel(page).locator('[data-nbinlineai-notebook-tools]').selectOption('agent');
-  for (const id of auto.slice(2)) await runQuestion(page, request, path, id);
+  for (const id of auto.slice(3)) await runQuestion(page, request, path, id);
   const script = await content(request, folder + '/agent_lesson.py');
   expect(script).toContain('print(sum(values) / len(values))');
   await exportBook(page, request, headers, path, 'automatic-tools', auto);
