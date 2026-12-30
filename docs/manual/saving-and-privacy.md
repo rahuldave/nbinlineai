@@ -10,6 +10,8 @@ title: Saved notebooks and privacy
 
 ## How cells are stored
 
+The notebook's explicit Tools choice, Media choice, and file scope are saved as `nbinlineai.defaults.autoTools`, `autoMedia`, and `serverScope`. A new or inherited user choice does not write these fields merely because you open or preview the notebook. Cell-level **Tools** checkboxes still save the separate choice to use that cell's explicit declarations. See [automatic tools](../agent-tools.md).
+
 Both kinds of AI cell are **standard Markdown cells inside the `.ipynb` file**:
 
 | Cell | Saved text | nbinlineai metadata |
@@ -28,6 +30,8 @@ Someone opening the saved notebook without nbinlineai can still read the Markdow
 Browser-media captures are separate from notebook Markdown. A completed Python receipt may hold a Pillow image or media clip in the live kernel; managed bytes on the Jupyter server expire or can be released. `save_media` writes a new file only when you request it. A saved notebook can retain a rendered code-cell display, but that display does not keep a managed media reference alive. Use the media notebook's cleanup steps for temporary sources and files. [Browser media operations](../browser-media-foundation.md) explains the receipt and save paths.
 
 Selected code cells send their displayed text outputs with their source, including stdout, stderr, expression results and error tracebacks. Treat printed sensitive data as context too. Exclude that cell in Custom context or clear its output before asking. The snapshot uses the live notebook, so unsaved output can be included. [Context selection](context-selection.md) explains selection and budget limits.
+
+Core server file tools can read files in the selected notebook folder or server root and return bounded text to the chosen model. Hidden and credential paths are excluded, but a visible file can still contain sensitive text. Agent adds checked server file writes and subprocess commands with the kernel user's OS permissions. The server and kernel can have different filesystems; the file scope does not confine commands. [Automatic tools](../agent-tools.md) describes each grant and its limits.
 
 An image is not sent to the model merely because you opened, captured, previewed, or saved it. `attach_media` asks you to confirm one image for one AI question. Confirmation changes that question's pending attachment; it does not run the question. Review the image and run the question when ready. Removing the attachment or deleting the question changes later submissions, not an answer that already ran. See [Attach an image](../browser-media-attachment.md).
 
@@ -59,7 +63,7 @@ nbinlineai extension inside Jupyter Server
     +-- streamed text/events --> paired Markdown answer in JupyterLab
 ```
 
-The TypeScript frontend creates the controls, reads the notebook model, and updates the answer cell. The Python server extension builds the model context and manages requests and notebook-tool rounds. FastLLM adapts API requests; the ChatGPT runtime uses its account connection. The host chooses the notebook text and declared tools in each submitted request, then validates and executes returned tool groups.
+The TypeScript frontend creates the controls, reads the notebook model, and updates the answer cell. The Python server extension builds the model context and manages requests and notebook-tool rounds. FastLLM adapts API requests; the ChatGPT runtime uses its account connection. The host chooses notebook text, automatic tools, and explicit declarations in each submitted request, then validates and executes returned tool groups.
 
 The runtime may make internal inference or recovery requests within one host round; those are outside the 64,000-character submitted-request estimate. Live variable inspection and ordinary function execution happen in the notebook's existing Python kernel, which is a separate process. Built-in live notebook tools use an authenticated request/reply interface between the server and the original notebook panel; they do not block the Python kernel while waiting for the browser.
 

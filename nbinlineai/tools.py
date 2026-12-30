@@ -44,6 +44,7 @@ from .fastcore_tools import (
     view_file,
 )
 from .inspection_tools import INSPECTION_TOOL_FUNCTIONS
+from .kernel_execution_handoff import ExecutionHandoffReceipt, request_execution_handoff
 from .kernel_insert_tools import InsertToolsReceipt, request_insert_tools
 from .notebook_tools import NOTEBOOK_TOOL_FUNCTIONS
 from .source_tools import SOURCE_TOOL_FUNCTIONS
@@ -352,6 +353,61 @@ def insert_code(
     return _requires_ai_prompt("insert_code")
 
 
+def add_code_cell_and_execute(
+    content: str = "",  # New Python source, exclusive with cell_id.
+    cell_id: str = "",  # Existing live code cell ID.
+    after_cell_id: str = "",  # Placement for new source only.
+) -> "ExecutionHandoffReceipt":  # Mutable scheduling acknowledgement; inspect native successors for completion.
+    """Schedule one identified code cell after this AI turn finishes.
+
+    Provide exactly one of ``content`` (new code) or ``cell_id`` (an existing
+    live code cell). ``after_cell_id`` places only newly created code. The
+    returned receipt acknowledges scheduling, not completion or output. The
+    notebook queue executes the code later; do not wait in this kernel call.
+    A chain is limited to eight steps.
+    """
+    return request_execution_handoff("add_code_cell_and_execute", {
+        "content": content, "cell_id": cell_id, "after_cell_id": after_cell_id,
+    })
+
+
+def prompt_and_run(
+    prompt: str,  # A new AI question that must select code explicitly.
+    after_cell_id: str = "",  # Placement of the new question.
+) -> "ExecutionHandoffReceipt":  # Mutable scheduling acknowledgement; inspect native successors for completion.
+    """Schedule a new AI question after this turn finishes.
+
+    ``prompt`` is the next question and ``after_cell_id`` optionally places
+    it after a specific live cell. The receipt acknowledges scheduling, not
+    a completed answer. A later question may choose a code cell to run; this
+    call does not execute code or wait for the next answer. A chain has at
+    most eight steps.
+    """
+    return request_execution_handoff("prompt_and_run", {
+        "prompt": prompt, "after_cell_id": after_cell_id,
+    })
+
+
+def run_and_prompt(
+    prompt: str,  # A new AI question to ask after successful code execution.
+    content: str = "",  # New Python source, exclusive with cell_id.
+    cell_id: str = "",  # Existing live code cell ID.
+    after_cell_id: str = "",  # Placement for new source only.
+) -> "ExecutionHandoffReceipt":  # Mutable scheduling acknowledgement; inspect native successors for completion.
+    """Schedule code execution followed by a new AI question on success.
+
+    Provide exactly one of ``content`` or ``cell_id``. ``after_cell_id``
+    places new code only. ``prompt`` supplies the successor AI question,
+    which runs only after the identified code completes successfully. The
+    receipt acknowledges scheduling, not code output or the next answer;
+    do not wait in the current kernel call. A chain has at most eight steps.
+    """
+    return request_execution_handoff("run_and_prompt", {
+        "prompt": prompt, "content": content, "cell_id": cell_id,
+        "after_cell_id": after_cell_id,
+    })
+
+
 def url_to_note(
     url: str,  # Public HTTP(S) page to summarize as source-attributed Markdown.
     after_cell_id: str = "",  # Optional live cell ID to insert after.
@@ -366,6 +422,9 @@ SPECIAL_TOOL_FUNCTIONS: Mapping[str, Callable[..., str]] = MappingProxyType({
     "insert_markdown": insert_markdown,
     "insert_code": insert_code,
     "url_to_note": url_to_note,
+    "add_code_cell_and_execute": add_code_cell_and_execute,
+    "prompt_and_run": prompt_and_run,
+    "run_and_prompt": run_and_prompt,
     **NOTEBOOK_TOOL_FUNCTIONS,
     **BROWSER_MEDIA_TOOL_FUNCTIONS,
     **BROWSER_OUTPUT_TOOL_FUNCTIONS,
@@ -430,6 +489,7 @@ TOOL_GROUPS: Mapping[str, tuple[str, ...]] = MappingProxyType({
     ),
     "web": ("read_url", "read_url_section", "url_to_note", "insert_markdown"),
     "execution": ("run_python", "run_shell", "trace_function", "tmux_sessions", "tmux_read"),
+    "handoffs": ("add_code_cell_and_execute", "prompt_and_run", "run_and_prompt"),
     "browser_media": ("browser_capabilities", "operation_status", "cancel_operation",
                       "save_media", "release_media"),
     "browser_outputs": ("read_notebook_view", "read_selection", "list_outputs", "read_output",
@@ -479,8 +539,8 @@ def tools_markdown(
         raise TypeError("names must be a list of registered tool names or None")
     if len(selected) != len(set(selected)):
         raise ValueError("Tool names must not be repeated")
-    if len(selected) > 20:
-        raise ValueError("Select at most 20 tools; tool and variable references share that limit")
+    if len(selected) > 128:
+        raise ValueError("Select at most 128 distinct tools")
     unknown = [name for name in selected if name not in available]
     if unknown:
         raise ValueError(f"Unknown built-in tool: {unknown[0]}")

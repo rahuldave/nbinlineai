@@ -103,3 +103,127 @@ def test_preview_inspection_status_synchronization(outcome):
             assert kernel.test_client.stopped
 
     asyncio.run(run())
+
+
+def test_discovery_batches_names_and_bounds_aggregate_result(monkeypatch):
+    async def run():
+        dispatcher = KernelDispatcher(None, None)
+        batches = []
+
+        async def fake_execute(_kernel_id, _kernel, _operation, payload, **kwargs):
+            batches.append((payload["names"], kwargs["timeout"]))
+            return {name: {"docstring": "small", "parameters": {}} for name in payload["names"]}
+
+        monkeypatch.setattr(dispatcher, "execute", fake_execute)
+        names = [f"tool_{index}" for index in range(45)]
+        found = await dispatcher.inspect("k", object(), [], names)
+        assert list(found) == names
+        assert [len(batch) for batch, _ in batches] == [20, 20, 5]
+        assert all(0 < timeout <= 5 for _, timeout in batches)
+
+        async def oversized(_kernel_id, _kernel, _operation, payload, **_kwargs):
+            return {name: {"docstring": "x" * 7000} for name in payload["names"]}
+
+        monkeypatch.setattr(dispatcher, "execute", oversized)
+        with pytest.raises(ValueError, match="descriptions are too large"):
+            await dispatcher.inspect("k", object(), [], names)
+
+    asyncio.run(run())
+
+
+def test_builtin_capability_busy_is_retry_error_not_missing_package(monkeypatch):
+    async def run():
+        dispatcher = KernelDispatcher(None, None)
+
+        async def busy(*_args, **_kwargs):
+            raise ValueError("Kernel is busy; refresh the context preview when it is idle")
+
+        monkeypatch.setattr(dispatcher, "execute", busy)
+        with pytest.raises(ValueError, match="Kernel is busy"):
+            await dispatcher.builtin_available("k", object(), ["run_shell"], preview=True)
+
+        async def missing(*_args, **_kwargs):
+            return {"available": False}
+
+        monkeypatch.setattr(dispatcher, "execute", missing)
+        assert await dispatcher.builtin_available("k", object(), ["run_shell"], preview=True) is False
+
+    asyncio.run(run())
+
+
+def test_kernel_rebinding_while_waiting_for_dispatch_lock_prevents_call(monkeypatch):
+    async def run():
+        dispatcher = KernelDispatcher(None, None)
+        original = object()
+        replacement = object()
+        bound = original
+        client_called = False
+
+        async def resolve(_session_id):
+            return "k", bound
+
+        monkeypatch.setattr(dispatcher, "resolve", resolve)
+        lock = asyncio.Lock()
+        await lock.acquire()
+        dispatcher._locks["k"] = lock
+        task = asyncio.create_task(dispatcher.call_builtin("s", "k", original, "run_shell",
+                                                           {"command": "echo forbidden"}))
+        await asyncio.sleep(0)
+        bound = replacement
+        lock.release()
+        with pytest.raises(ValueError, match="changed kernels"):
+            await task
+        assert client_called is False
+
+    asyncio.run(run())
+
+
+def test_more_than_twenty_tools_in_real_isolated_kernel(tmp_path):
+    from jupyter_client import AsyncKernelManager
+
+    async def run():
+        manager = AsyncKernelManager(kernel_name="python3")
+        await manager.start_kernel(cwd=str(tmp_path))
+        try:
+            client = manager.client()
+            client.start_channels()
+            try:
+                await client.wait_for_ready(timeout=10)
+                source = "\n".join(f"def tool_{index}(value: int = {index}): return value"
+                                   for index in range(25))
+                msg_id = client.execute(source, silent=True, store_history=False)
+                while True:
+                    reply = await client.get_shell_msg(timeout=10)
+                    if reply.get("parent_header", {}).get("msg_id") == msg_id:
+                        assert reply["content"]["status"] == "ok"
+                        break
+            finally:
+                client.stop_channels()
+            names = [f"tool_{index}" for index in range(25)]
+            result = await KernelDispatcher(None, None).inspect("isolated", manager, [], names)
+            assert list(result) == names
+            assert all(result[name]["identity"] for name in names)
+        finally:
+            await manager.shutdown_kernel(now=True)
+
+    asyncio.run(run())
+
+
+def test_slow_discovery_uses_same_aggregate_deadline_for_preview_and_run(monkeypatch):
+    from nbinlineai import kernel as kernel_module
+
+    async def run():
+        dispatcher = KernelDispatcher(None, None)
+
+        async def slow_execute(*_args, **_kwargs):
+            await asyncio.sleep(0.1)
+            return {}
+
+        monkeypatch.setattr(dispatcher, "execute", slow_execute)
+        monkeypatch.setattr(kernel_module, "DISCOVERY_DEADLINE", 0.01)
+        with pytest.raises(ValueError, match="discovery timed out"):
+            await dispatcher.inspect("k", object(), [], ["slow"])
+        with pytest.raises(ValueError, match="discovery timed out"):
+            await dispatcher.inspect_preview("k", object(), [], ["slow"])
+
+    asyncio.run(run())

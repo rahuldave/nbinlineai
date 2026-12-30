@@ -182,8 +182,14 @@ def test_snapshot_limits_version_and_metadata_are_validated():
 class Dispatcher:
     def __init__(self):
         self.inspected = []
+        self.kernel = None
+
+    async def resolve(self, session_id):
+        assert session_id == "s" and self.kernel is not None
+        return "kernel", self.kernel
 
     async def inspect_preview(self, kernel_id, kernel, variables, functions):
+        self.kernel = kernel
         self.inspected.append((variables, functions))
         return {**({"value": {"repr": "42"}} if variables else {}),
                 **{name: {"docstring": "registered", "parameters": {}} for name in functions}}
@@ -282,14 +288,14 @@ def test_current_question_can_disable_own_tools_without_affecting_live_values():
 
 
 def test_reference_cap_applies_after_tool_flags_filter_disabled_cells():
-    disabled = cell("disabled", " ".join(f"&`tool_{index}`" for index in range(21)), tools=False)
+    disabled = cell("disabled", " ".join(f"&`tool_{index}`" for index in range(129)), tools=False)
     cells = [disabled, cell("current", role="question")]
     body = validate_request(request(cells, "current-only", "Explain"), preview=True)
     report = asyncio.run(preview_context(body, Dispatcher(), "kernel", object()))
     assert report["tools"] == []
     enabled = validate_request(request([{**disabled, "tools_include": True}, cells[1]],
                                        "current-only", "Explain"), preview=True)
-    with pytest.raises(ValueError, match="limit 20"):
+    with pytest.raises(ValueError, match="limit 128"):
         asyncio.run(preview_context(enabled, Dispatcher(), "kernel", object()))
 
 
@@ -404,6 +410,7 @@ def test_preview_budget_parity_with_unicode_escaping_live_value_and_tool_schema(
 
     class LargeDispatcher(Dispatcher):
         async def inspect_preview(self, kernel_id, kernel, variables, functions):
+            self.kernel = kernel
             self.inspected.append((variables, functions))
             return {"value": {"repr": "🍀" * 1900},
                     "helper": {"docstring": 'quoted "\\\n' + "漢" * 950, "parameters": {}}}

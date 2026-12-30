@@ -1,6 +1,7 @@
 import { ICellModel } from '@jupyterlab/cells';
 import { NotebookPanel } from '@jupyterlab/notebook';
 import { aiRole, contextRevisionKey, customSeed, ContextMode, contextMode, contextModes, emptySourceForMode, modeCandidateIds, notebookCells, NotebookCellSnapshot, snapshotTransportError, toolChoiceMetadata, toolDeclarationNames } from './context';
+import { AutomaticToolRequest, UnavailableTool, unavailableTools } from './automaticTools';
 
 const key = 'nbinlineai';
 type AI = Record<string, unknown>;
@@ -12,6 +13,7 @@ export interface ContextPreview {
   excluded_cell_ids?: string[];
   ineligible_cells?: Array<{ id: string; reason: string }>;
   tools?: string[];
+  unavailable_tools?: UnavailableTool[] | Record<string, string>;
   partial_cells?: Array<{ id: string; retained: 'suffix' | 'prefix' }>;
   snapshot_generation?: number;
 }
@@ -23,6 +25,9 @@ export interface PreviewRequest {
   prompt: string;
   session_id: string;
   preview_generation: number;
+  auto_tools: AutomaticToolRequest['auto_tools'];
+  auto_media: boolean;
+  server_scope: AutomaticToolRequest['server_scope'];
 }
 export function notebookContextMode(panel: NotebookPanel): ContextMode {
   const ai = panel.content.model?.getMetadata(key) as { defaults?: { contextMode?: unknown } } | undefined;
@@ -61,8 +66,13 @@ function parsePreview(value: unknown): ContextPreview {
   for (const name of ['selected_cell_ids', 'included_cell_ids', 'omitted_cell_ids', 'partial_cell_ids']) {
     if (!validIds(raw[name])) throw new Error('Invalid context preview cell IDs.');
   }
-  if (raw.tools !== undefined && (!Array.isArray(raw.tools) || !raw.tools.every(name => typeof name === 'string'))) {
+  if (raw.tools !== undefined && (!Array.isArray(raw.tools) || raw.tools.length > 128 || !raw.tools.every(name => typeof name === 'string'))) {
     throw new Error('Invalid context preview tools.');
+  }
+  if (raw.unavailable_tools !== undefined && (!raw.unavailable_tools || typeof raw.unavailable_tools !== 'object' ||
+      unavailableTools(raw.unavailable_tools).length !== (Array.isArray(raw.unavailable_tools)
+        ? raw.unavailable_tools.length : Object.keys(raw.unavailable_tools).length))) {
+    throw new Error('Invalid unavailable tool reasons.');
   }
   return raw as unknown as ContextPreview;
 }
@@ -122,7 +132,8 @@ export class NotebookContextControls {
   readonly report: HTMLElement;
 
   constructor(private panel: NotebookPanel, private previewRequest: (body: PreviewRequest, signal: AbortSignal) => Promise<unknown>, private redraw: () => void,
-    private settingsKey: (targetId: string | null) => unknown = () => null) {
+    private settingsKey: (targetId: string | null) => unknown = () => null,
+    private toolSettings: () => AutomaticToolRequest = () => ({ auto_tools: 'core', auto_media: false, server_scope: 'notebook' })) {
     this.modeSelect = document.createElement('select');
     this.modeSelect.dataset.nbinlineaiContextMode = '';
     this.modeSelect.setAttribute('aria-label', 'Notebook Context mode');
@@ -149,7 +160,7 @@ export class NotebookContextControls {
     const help = document.createElement('p');
     help.textContent = 'Context is the notebook text sent with an AI question. Choose a mode or check cells to select useful text. Even Full notebook leaves out this question’s own answer, and selected text may be shortened to fit the character budget.';
     const toolsHelp = document.createElement('p');
-    toolsHelp.textContent = 'The question and available tools also use space. Tools named above this question stay available even when their cell’s text is unchecked; use each Tools checkbox to change that. The estimate may change after Python values or functions change; Check context updates it without asking the AI. Running a question always checks context again.';
+    toolsHelp.textContent = 'The question and available tools also use space. Notebook Tools can read cells and server files; selected file contents may go to the chosen AI model. Agent also grants edits and commands. Media is separate. Tools named above this question stay available even when their cell’s text is unchecked; use each Tools checkbox to change that. Check context updates the estimate without asking the AI. Running a question always checks context again.';
     this.details.append(summary, this.caption, this.status, help, toolsHelp, this.refreshButton, this.report);
     this.panel.content.node.addEventListener('pointerdown', this.onControlPointer, true);
     this.panel.content.node.addEventListener('focusin', this.onControlFocus, true);
@@ -310,12 +321,13 @@ export class NotebookContextControls {
     const controller = new AbortController();
     this.requestController = controller;
     const fingerprint = this.fingerprint(cells);
+    const toolSettings = this.toolSettings();
     const model = this.panel.content.model;
     this.pending = true; this.checkFailed = false; this.checkedAt = null; this.notice = 'Checking context…'; this.redraw();
     try {
       const result = parsePreview(await this.previewRequest({ snapshot_version: 1, notebook_cells: cells,
         context_mode: notebookContextMode(this.panel), prompt_cell_id: this.targetId, prompt,
-        session_id: sessionId, preview_generation: generation }, controller.signal));
+        session_id: sessionId, preview_generation: generation, ...toolSettings }, controller.signal));
       if (!this.alive || generation !== this.generation) return;
       if (this.panel.content.model !== model || this.fingerprint(this.snapshot() || []) !== fingerprint ||
           result.snapshot_generation !== undefined && result.snapshot_generation !== generation) {
@@ -327,7 +339,14 @@ export class NotebookContextControls {
       this.previewFingerprint = fingerprint;
       this.lastCheckClock = Math.max(Date.now(), this.lastCheckClock + 1);
       this.checkedAt = this.lastCheckClock;
-      this.notice = `First-round estimate: ${result.selected_cell_ids.length} selected · ${result.included_cell_ids.length} included · ${result.omitted_cell_ids.length} omitted · ${result.partial_cell_ids.length} partial. Tools available: ${result.tools?.join(', ') || 'none'}.`;
+      const unavailable = unavailableTools(result.unavailable_tools);
+      const grant = toolSettings.auto_tools === 'core'
+        ? 'Core reads notebook cells and server files; selected file contents may go to the chosen AI model.'
+        : toolSettings.auto_tools === 'agent'
+          ? 'Agent can also edit cells and files, and run commands with the kernel OS user’s permissions beyond the selected file scope.'
+          : 'No automatic tools; explicit declarations still apply.';
+      this.notice = `First-round estimate: ${result.selected_cell_ids.length} selected · ${result.included_cell_ids.length} included · ${result.omitted_cell_ids.length} omitted · ${result.partial_cell_ids.length} partial. ${grant} Tools available: ${result.tools?.join(', ') || 'none'}.` +
+        (unavailable.length ? ` Unavailable tools: ${unavailable.map(item => `${item.name} (${item.reason})`).join('; ')}.` : '');
     } catch (error) {
       if (this.alive && generation === this.generation) {
         this.preview = null;

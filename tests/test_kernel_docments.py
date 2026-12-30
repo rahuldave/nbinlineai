@@ -85,6 +85,17 @@ def test_source_unavailable_function_keeps_its_signature_and_docstring(capsys):
     }
 
 
+def test_large_function_signature_is_bounded_before_result_serialization(capsys):
+    namespace = {}
+    args = ", ".join(f"item_{index}: int" for index in range(25))
+    exec(f"def compute({args}): return None", namespace)  # noqa: S102
+    globals_ = {"get_ipython": lambda: SimpleNamespace(user_ns={"compute": namespace["compute"]})}
+    exec(_payload_code("inspect", {"names": ["compute"], "functions": ["compute"]}), globals_)  # noqa: S102
+    result = json.loads(next(line[len(MARKER):] for line in capsys.readouterr().out.splitlines()
+                             if line.startswith(MARKER)))
+    assert "too many parameters" in result["error"]
+
+
 def test_kernel_without_fastcore_keeps_plain_function_introspection(
     tmp_path, monkeypatch, capsys
 ):

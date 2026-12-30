@@ -8,11 +8,13 @@ Use this catalog to choose a tool, see what it does, and open the linked noteboo
 
 The generated [Tool API reference](tool-api.md) shows typed signatures and descriptions from source comments and docstrings. This catalog gives each tool a task and linked notebook examples.
 
-To give a tool to an AI question, import it into that notebook's Python kernel and write its ``&`name` `` declaration in the question or an ordinary Markdown cell above it. Importing a function alone does not offer it to the model. A direct Python example calls the function yourself; an AI example asks the model to call the declared function. Live-cell editing tools have no direct Python call, so their ordinary examples show the equivalent JupyterLab editor action.
+To explicitly give a tool to an AI question, import it into that notebook's Python kernel and write its ``&`name` `` declaration in the question or an ordinary Markdown cell above it. Importing a function alone does not offer it to the model. A direct Python example calls the function yourself; an AI example asks the model to call the declared function. Live-cell editing tools have no direct Python call, so their ordinary examples show the equivalent JupyterLab editor action.
 
 After installing an update with frontend changes, restart JupyterLab, reload the browser, then restart the selected Python kernel and rerun imports. See [setup](manual/setup.md) and [development](development.md).
 
 ## Choose and declare tools
+
+The notebook automatically offers **Core**, which includes `list_cells`, `read_cell`, and three scoped server file readers. Choose **Agent** to add live ordinary-cell edits, checked server file writes, and bounded subprocesses on the kernel machine. Choose **None** to offer only explicit declarations; **Media** is an independent recording add-on. See [automatic tools](agent-tools.md) for exact grants and scope. The catalog below remains the explicit `&` route and its existing examples remain valid.
 
 Run this ordinary Python cell in JupyterLab to insert the `code` catalog group immediately below it:
 
@@ -23,9 +25,9 @@ catalog_receipt = insert_tool_catalog(group="code")
 
 The new cell is editable Markdown with one ``&`tool_name` `` declaration per tool. Delete any lines you do not want, then save the notebook. Importing the toolbox makes its functions available in the kernel; only enabled declarations offer them to later AI questions. In a **later code cell**, inspect `catalog_receipt.status`, `catalog_receipt.cell_id`, and `catalog_receipt.error`. No model connection is needed to insert the note. The helper needs the nbinlineai frontend and ipykernel 6.18 or newer.
 
-`insert_tool_catalog(group="starter")` inserts all references from one catalog group ([Setup helper example](https://rahuldave.com/nbinlineai/notebooks/live-variables-and-tools.html#live-insert-catalog-call), `§ Optional: insert a tool catalog group`, cell `live-insert-catalog-call`). With no argument it uses the **19-tool starter group**, rather than enabling the entire catalog. Select a group such as `"code"` (nine tools), `"notebook"`, or `"web"`. Groups may overlap; enabled declarations above a question and its live variable references share the **20-name limit**. Remove unwanted lines or turn off a note's **Tools** checkbox before accumulating more groups.
+`insert_tool_catalog(group="starter")` inserts all references from one catalog group ([Setup helper example](https://rahuldave.com/nbinlineai/notebooks/live-variables-and-tools.html#live-insert-catalog-call), `§ Optional: insert a tool catalog group`, cell `live-insert-catalog-call`). With no argument it uses the **19-tool starter group**, rather than enabling the entire catalog. Select a group such as `"code"` (nine tools), `"notebook"`, `"web"`, or `"handoffs"` for opt-in native execution. Groups may overlap. Remove unwanted lines or turn off a note's **Tools** checkbox before accumulating more groups.
 
-`tool_catalog(group="")` lists group names and member names **without `&` declarations** ([Setup helper example](https://rahuldave.com/nbinlineai/notebooks/tool-catalog-files.html#catalog-setup-tool_catalog), `§ Tool catalog: saved files and source`, cell `catalog-setup-tool_catalog`). The available groups are `starter`, `files`, `code`, `inspect`, `notebook`, `saved_notebooks`, `web`, `execution`, `browser_media`, `browser_outputs`, `camera`, `screen`, `browser_playback`, `browser_transforms`, and `browser_attachment`.
+`tool_catalog(group="")` lists group names and member names **without `&` declarations** ([Setup helper example](https://rahuldave.com/nbinlineai/notebooks/tool-catalog-files.html#catalog-setup-tool_catalog), `§ Tool catalog: saved files and source`, cell `catalog-setup-tool_catalog`). The available groups are `starter`, `files`, `code`, `inspect`, `notebook`, `saved_notebooks`, `web`, `execution`, `handoffs`, `browser_media`, `browser_outputs`, `camera`, `screen`, `browser_playback`, `browser_transforms`, and `browser_attachment`.
 
 For individual tools or custom aliases, use `insert_tools(names=None, custom=None, group="starter")` ([Setup helper example](https://rahuldave.com/nbinlineai/notebooks/live-variables-and-tools.html#live-insert-tools-optional), `§ Optional: add a declaration from Python`, cell `live-insert-tools-optional`). It uses the same insertion mechanism, defaults to the starter group, and gives an explicit `names` list precedence over the group.
 
@@ -43,9 +45,9 @@ print(tools_markdown(group="code"))   # Copy these references into Markdown.
 
 An eligible ordinary Markdown cell or earlier AI question can declare tools for later questions. AI answers, code cells, raw cells, output, and cells below the question do not declare them. The **Tools** checkbox on each declaration cell controls whether its references count; it is independent of the **Context** text checkbox. The server discovers enabled references before optional context trimming, and Current question only retains enabled tool choices.
 
-Duplicate names count once. A missing imported name fails before the provider call. The current question's ``$`name` `` reads a live kernel value; earlier `$` references stay literal. A request permits **20 distinct tool and variable names combined**.
+Duplicate names count once. An explicit name overrides the matching automatic tool. A missing imported explicit name fails before the provider call. The current question's ``$`name` `` reads a live kernel value; earlier `$` references stay literal. A request permits **128 distinct offered tool schemas** and separately **20 distinct current-question live variable references**.
 
-The 20-name limit is nbinlineai's own guardrail, not a provider-imposed tool limit. Schemas, instructions, and executed tool results use the 64,000-character host-submitted estimate before optional notebook text. ChatGPT's internal inference calls are outside that estimate.
+These count ceilings are nbinlineai guardrails, not promises that a provider accepts 128 tools. Schemas, instructions, values, and executed tool results use the 64,000-character host-submitted estimate before optional notebook text. That budget can be reached first. ChatGPT's internal inference calls are outside the host estimate.
 
 **Maximum tool steps** counts host-executed groups of declared notebook-tool calls, with several calls possible in one group. The same tool declarations work with ChatGPT and API connections. Keep answer skips a completed tool run; cancellation does not undo completed effects.
 
@@ -69,6 +71,8 @@ For an AI tool call, the answer contains a **fixed status snapshot**, not a chan
 
 ## Function index
 
+The automatic `server_*` tools have server-native schemas and do not require Python imports. [Automatic tools](agent-tools.md#choose-the-server-file-scope) lists their arguments, bounds, and permissions. The three `handoffs` functions are opt-in imports from `nbinlineai.tools`; see [native notebook handoffs](agent-tools.md#hand-a-turn-to-a-native-notebook-cell) for their signatures and [the handoff notebook](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html) for a fresh-run lesson.
+
 Every row below is an import from `nbinlineai.tools`. Signatures show callable parameters and defaults. The linked function name opens its [Tool API reference](tool-api.md) entry for parameter and return descriptions. Browser-media functions return a mutable receipt promptly; inspect its result in a later code cell. Model calls use named arguments. `tools_markdown`, `insert_tools`, `insert_tool_catalog`, and `tool_catalog` are setup helpers rather than model tools.
 
 Each row gives a short task and links to two demonstrations. **Python example** shows a direct callable tool, or **JupyterLab example** shows an ordinary editor action. **AI tool call** shows a model question.
@@ -78,6 +82,16 @@ A linked AI question needs the tool imported and its ``&`name` `` reference enab
 The short tasks in the table are adaptable; follow the linked notebook for concrete inputs and the prior cells each task needs. Each **Application** is a possible use of the current function, not a claim that the linked disposable demonstration performs that whole workflow. Compositions require the listed functions, the user actions they request, and any needed model or notebook work. `create_file` needs an existing parent folder and a new filename. A task that uses an earlier search, outline, or listing needs that result in the question's selected context, or its reading tool declared too. Copy actual cell IDs, section addresses, and digests from tool results.
 
 Source-checked cell edits need the **complete** current cell source; read any remaining lines before editing a long cell. Write and execution tools perform the requested action when called.
+
+### Native notebook execution handoffs
+
+These three functions are opt-in, including under Agent. Import them from `nbinlineai.tools` and declare them explicitly, or insert the `handoffs` group after importing it. They return a scheduling receipt from Python and end an AI turn before their successor runs. Run direct request and inspection cells separately. [Native notebook handoffs](agent-tools.md#hand-a-turn-to-a-native-notebook-cell) explains the receipt and eight-step limit.
+
+| Function | Use and examples |
+| --- | --- |
+| `add_code_cell_and_execute`<!-- -->`(content: str = '', cell_id: str = '', after_cell_id: str = '')` | Finish this AI turn, then run one identified code cell in the notebook queue. [Python example](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html#handoff-direct-request) · [AI tool call](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html#handoff-add-prompt). |
+| `run_and_prompt`<!-- -->`(prompt: str, content: str = '', cell_id: str = '', after_cell_id: str = '')` | Finish this turn, run identified code, then ask a separate AI question. [Python example](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html#handoff-direct-run-request) · [AI tool call](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html#handoff-run-prompt). |
+| `prompt_and_run`<!-- -->`(prompt: str, after_cell_id: str = '')` | Finish this turn, then ask a new AI question that may select code to run. [Python example](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html#handoff-direct-prompt-request) · [AI tool call](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html#handoff-prompt-run). |
 
 ### Browser-media foundation
 
@@ -238,6 +252,7 @@ The [saved-notebook walkthrough](https://rahuldave.com/nbinlineai/notebooks/tool
 | `copy_cell`<!-- -->`(cell_id: str, after_cell_id: str)` | Copy an ordinary cell after another cell without execution results.<br>**Example:** “Copy the scratch cell after the imports cell, using their listed IDs and leaving the copy unexecuted.”<br>**Application:** Duplicate an ordinary plotting cell to prepare a second data-series comparison, leaving the new cell unexecuted. [JupyterLab example](https://rahuldave.com/nbinlineai/notebooks/tool-catalog-live-notebook.html#catalog-live-manual-comparison) · [AI tool call](https://rahuldave.com/nbinlineai/notebooks/tool-catalog-live-notebook.html#catalog-demo-copy_cell). |
 | `split_cell`<!-- -->`(cell_id: str, line: int, expected_source: str)` | Split an unchanged ordinary cell before a source line.<br>**Example:** “Split the scratch cell just read before line 4, checking that its full source is unchanged.”<br>**Application:** Separate data loading from plotting so each stage of a reusable analysis can be reviewed independently. [JupyterLab example](https://rahuldave.com/nbinlineai/notebooks/tool-catalog-live-notebook.html#catalog-live-manual-comparison) · [AI tool call](https://rahuldave.com/nbinlineai/notebooks/tool-catalog-live-notebook.html#catalog-demo-split_cell). |
 | `merge_cells`<!-- -->`(first_cell_id: str, second_cell_id: str, expected_first: str, expected_second: str)` | Merge adjacent same-type cells when both sources match.<br>**Example:** “Merge the two adjacent ordinary Markdown cells just read, checking both full sources.”<br>**Application:** Combine adjacent Markdown explanations into one coherent methods note or reunite adjacent code fragments in a lesson. [JupyterLab example](https://rahuldave.com/nbinlineai/notebooks/tool-catalog-live-notebook.html#catalog-live-manual-comparison) · [AI tool call](https://rahuldave.com/nbinlineai/notebooks/tool-catalog-live-notebook.html#catalog-demo-merge_cells). |
+
 ### Web pages
 
 | Function | Purpose |
@@ -311,7 +326,7 @@ The tool selection draws on [Answer.AI's dialoghelper](https://github.com/Answer
 | dialoghelper/Solveit and aidialog message operations | Live cell search, insertion, replacement, deletion, move/copy, split, and merge are adapted to the originating JupyterLab document through our browser bridge. Saved-notebook tools read `.ipynb` files separately. |
 | Execution, tracing, and terminal utilities | Our subprocess tools use Python's standard library; `trace_function` traces a real call in the live kernel. The terminal tools read local tmux. These are our implementations, without the safecmd/safepyrun policy layer or a tracefunc dependency. |
 
-The catalog is a selected capability set, not API compatibility with dialoghelper. Neither dialoghelper, Solveit, nor ipylab is required. The remold/AST tools `ast_search`, `ast_rewrite`, `file_ast_replace`, and `python_symbols` are not included, and document outlines cover Markdown/Python. Agent orchestration, Solveit-specific UI/lifecycle operations, and model-driven live-cell execution are outside these tools.
+The catalog is a selected capability set, not API compatibility with dialoghelper. Neither dialoghelper, Solveit, nor ipylab is required. The remold/AST tools `ast_search`, `ast_rewrite`, `file_ast_replace`, and `python_symbols` are not included, and document outlines cover Markdown/Python. Multi-notebook delegation and Solveit-specific UI/lifecycle operations are outside these tools. Explicit handoffs now support bounded native execution within the same notebook.
 
 The [implementation matrix and pinned upstream survey](https://github.com/rahuldave/nbinlineai/blob/main/internal_docs/fastcore_tool_candidates.md) explain the package-by-package decisions; the [original dialoghelper catalog](https://github.com/rahuldave/nbinlineai/blob/main/internal_docs/dialoghelper_tool_catalog.md) records the earlier research.
 

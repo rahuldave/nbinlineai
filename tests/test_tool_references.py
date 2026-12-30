@@ -68,6 +68,11 @@ class RecordingDispatcher:
         """Start with no kernel operations."""
         self.inspections: list[tuple[list[str], list[str]]] = []
         self.calls: list[tuple[set[str], str, dict[str, Any]]] = []
+        self.kernel: object | None = None
+
+    async def resolve(self, session_id: str) -> tuple[str, object]:
+        assert session_id == "test-session" and self.kernel is not None
+        return "test-kernel", self.kernel
 
     async def inspect(
         self,
@@ -78,6 +83,7 @@ class RecordingDispatcher:
     ) -> dict[str, Any]:
         """Return descriptions for every requested name without executing tools."""
         assert kernel_id == "test-kernel"
+        self.kernel = kernel
         self.inspections.append((variables, functions))
         result = {name: {"type": "int", "repr": "7"} for name in variables}
         result.update({name: {
@@ -225,20 +231,60 @@ def test_old_markdown_declaration_survives_context_trimming(monkeypatch) -> None
     assert events[0]["source_truncated"] is True
 
 
-def test_inherited_refs_count_toward_combined_limit() -> None:
-    """Reject inherited tools beyond the combined current-variable/tool cap."""
+def test_more_than_twenty_inherited_tools_do_not_consume_variable_limit(monkeypatch) -> None:
+    """Offer 21 inherited functions alongside one independent live variable."""
     body = {**_request("Explain $`current_value`."), "preceding_cells": [
         {"id": "catalog", "cell_type": "markdown",
-         "source": " ".join(f"&`tool_{index}`" for index in range(20))}
+         "source": " ".join(f"&`tool_{index}`" for index in range(21))}
     ]}
+    dispatcher = RecordingDispatcher()
+    offered: list[str] = []
+
+    async def fake_complete(_backend, model, _messages, tools):
+        offered.extend(tool["name"] for tool in tools)
+        return Completion(model, Msg("assistant", [Text("Ready.")]))
+
+    monkeypatch.setattr(providers, "complete", fake_complete)
+
+    async def collect() -> list[dict[str, Any]]:
+        return [event async for event in run_prompt(body, dispatcher, "test-kernel", object())]
+
+    events = asyncio.run(collect())
+    assert dispatcher.inspections == [(["current_value"], [f"tool_{index}" for index in range(21)])]
+    assert offered == [f"tool_{index}" for index in range(21)]
+    assert events[0]["variables"]["current_value"]["repr"] == "7"
+
+
+def test_129_inherited_tools_rejected_before_dispatcher() -> None:
+    """Count inherited names before kernel introspection or provider submission."""
+    body = {**_request("Explain $`current_value`."), "preceding_cells": [
+        {"id": "catalog", "cell_type": "markdown",
+         "source": " ".join(f"&`tool_{index}`" for index in range(129))}
+    ]}
+    dispatcher = RecordingDispatcher()
 
     async def collect() -> None:
-        """The validation error occurs before any dispatcher interaction."""
-        async for _event in run_prompt(body, RecordingDispatcher(), "test-kernel", object()):
+        async for _event in run_prompt(body, dispatcher, "test-kernel", object()):
             pass
 
-    with pytest.raises(ValueError, match="including inherited tools"):
+    with pytest.raises(ValueError, match="limit 128"):
         asyncio.run(collect())
+    assert dispatcher.inspections == []
+
+
+def test_21_distinct_live_variables_rejected_independently() -> None:
+    """Keep the twenty-name current-variable cap when there are no tools."""
+    prompt = " ".join(f"$`value_{index}`" for index in range(21))
+    body = {**_request(prompt), "preceding_cells": []}
+    dispatcher = RecordingDispatcher()
+
+    async def collect() -> None:
+        async for _event in run_prompt(body, dispatcher, "test-kernel", object()):
+            pass
+
+    with pytest.raises(ValueError, match=r"variable references \(limit 20\)"):
+        asyncio.run(collect())
+    assert dispatcher.inspections == []
 
 
 def test_repeated_live_variable_expansion_can_exhaust_fixed_budget(monkeypatch) -> None:  # monkeypatch: pytest fixture

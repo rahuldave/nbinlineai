@@ -1,5 +1,7 @@
 # Bundled tools and frontend interface
 
+**Current main-based source checkpoint, unreleased.** The [automatic tools and notebook handoffs record](agent_tools_implementation.md) describes the new profile registry, server file operations, independent 128-tool and 20-variable limits, and three explicit native handoffs. This page preserves earlier released tool and transport contracts. PyPI remains at 0.1.19; read dated version statements below as history.
+
 Implementation design introduced in **0.1.6**, with tool inheritance in **0.1.7**, context/tool selection in **0.1.8**, unexecuted code insertion in **0.1.10**, the expanded catalog and live edits in **0.1.11**, and the pure Python search/document replacements in **0.1.12**. Public instructions are in the [Tools reference](../docs/tools.md) and [Examples guide](../docs/examples.md). The [dialoghelper catalog](dialoghelper_tool_catalog.md) and [ipylab assessment](ipylab_frontend_bridge_assessment.md) record the research and deferred capabilities.
 
 **0.1.12 source contract (2026-09-23).** `nbinlineai.tools.TOOL_FUNCTIONS` has 51 curated callables. The four 0.1.11 syntax tools (`ast_search`, `ast_rewrite`, `file_ast_replace`, `python_symbols`) are deferred. `search_files` and `search_notebooks` use bounded Python matching and `pathspec` ignore rules; pathological regexes have a hard timeout. `document_outline` and `read_document_section` use `markdown-it-py` for Markdown and standard-library AST for Python, with SHA-256-bound opaque addresses that become stale after any file change.
@@ -34,20 +36,20 @@ Formatting is not registration. Users import functions, print references, and pa
 
 AI answers, code/raw cells, and printed output do not declare tools. `$` references still resolve only in the current question. The existing regex scans quotations and fences too. Several declarations can accumulate through a notebook; an omitted declaration's schema remains available. No metadata flag or execution of the declaration cell is required. See [context selection](cell_kernel_model_and_context_selection.md) for the shared budget and discovery boundary.
 
-All schemas still come from kernel signature/docstring introspection and translation into FastLLM's flat function schema. Names sent to the provider are user-referenced identifiers, including aliases. No callable objects are shipped to the provider.
+Explicit kernel-function schemas come from kernel signature and docstring introspection, then translation into FastLLM's flat function schema. The new automatic profiles add host-owned schemas for server and browser tools. Names sent to the provider include user-referenced aliases. No callable objects are shipped to the provider.
 
 Special functions are recognized by object identity against `SPECIAL_TOOL_FUNCTIONS`, not by name or user-controlled attributes. Thus `read_cell as read_live` works, while a custom function named `read_cell` follows ordinary dispatch. Special routing information stays internal. Direct calls to frontend Python stubs raise an explanatory error; this is not a general Python-to-browser API. Registry discovery tolerates an absent nbinlineai package so existing custom tools continue working in separate kernel environments. Bundled imports require installation there.
 
 ## Request/reply protocol
 
-The current implementation has **two transports**, reviewed against source on 2026-09-23:
+The released interface uses **two transports**, reviewed against source on 2026-09-23:
 
 | Caller | Request / reply | Wait behavior | Main implementation |
 | --- | --- | --- | --- |
 | Model calls `list_cells`, `read_cell`, `insert_markdown`, `insert_code` (or composed `url_to_note`) | Server SSE `frontend_action`; authenticated browser POST `nbinlineai/action-reply` | Server awaits up to 45 seconds; no waiting Python tool body | `frontend_bridge.py`, `handlers.py`, `src/frontendActions.ts`, sequential `src/sse.ts` |
 | Python code cell calls `insert_tools` | Jupyter comm target `nbinlineai.insert_tools.v1`; browser comm acknowledgement | Returns a mutable receipt immediately; 30-second acknowledgement timeout | `kernel_insert_tools.py`, `src/insertTools.ts`, `src/insertToolsProtocol.ts` |
 
-These transports do not grant general arbitrary JavaScript access or execute cells on the model's behalf. Both bind mutations to original identities and acknowledge the live model only. Context selection itself needs a model snapshot/preview extension, not a third general-purpose mutation bridge. The authenticated `nbinlineai/context-preview` route now shares the snapshot/selection pipeline with execution. It performs bounded introspection on an existing idle kernel and returns stable included/omitted/partial IDs, with no provider request, offered tool call or notebook mutation.
+At that release, neither transport granted general JavaScript access or executed cells on the model's behalf. Both bound mutations to original identities and acknowledged the live model only. The new source checkpoint adds explicit native handoffs through those same transport types; it does not create a general JavaScript bridge. Context selection needs a model snapshot/preview route, not a third mutation transport. The authenticated `nbinlineai/context-preview` route shares the snapshot/selection pipeline with execution. It performs bounded introspection on an existing idle kernel and returns stable included/omitted/partial IDs, with no provider request, offered tool call or notebook mutation.
 
 The model-driven interface below is distinct from the direct Python `insert_tools` helper. The latter uses comm target `nbinlineai.insert_tools.v1` with the current execute-request ID, source code-cell ID, and bounded generated Markdown. `src/insertTools.ts` tracks the actual outgoing request from native cell execution, then validates the comm's parent and the original panel/model/kernel before insertion.
 
@@ -99,7 +101,7 @@ Version 0.1.11 also accepts `find_cells`, `replace_cell`, `cell_str_replace`, `c
 | `insert_markdown(content, after_cell_id="")` | Up to 8,000 characters; ordinary Markdown inserted in one shared-model transaction. |
 | `insert_code(content, after_cell_id="")` | Up to 8,000 characters; ordinary code with empty outputs, null execution count and no AI metadata. No execution option. |
 
-An empty insertion anchor selects the paired answer. Repeated insertions after an anchor in the same run retain order. Explicit IDs refer to those cells. Deleted anchors, missing prompt/answer, replaced models, closed panels, and changed sessions fail instead of using current focus. No execution, replacement/deletion, explicit save, or deliberate focus change is offered.
+An empty insertion anchor selects the paired answer. Repeated insertions after an anchor in the same run retain order. Explicit IDs refer to those cells. Deleted anchors, missing prompt/answer, replaced models, closed panels, and changed sessions fail instead of using current focus. The original four actions do not execute, replace, delete, save, or deliberately change focus. Separate actions added later have their own checks; the new native handoffs can schedule identified execution.
 
 The code and Markdown actions share the same insertion-tail map, so mixed calls preserve their order. The AI question and paired answer remain in place. The Python stub is registered by identity and the model sees ordinary parameter/docstring schemas; generic special-tool dispatch handles it through the same authenticated action/reply transport. An insertion acknowledgement means live model change, never execution. The user can edit and run inserted code through ordinary Jupyter actions later.
 
@@ -129,7 +131,7 @@ Reviewed [dialoghelper at 118fff2](https://github.com/AnswerDotAI/dialoghelper/t
 
 Namespace/file tools correspond to `names_containing`, `list_dialogs`, `find_msgs`, and `read_msgid`/`view_msg`; the formatter corresponds to `mk_toollist`. The frontend supplies the missing model reads and limited insertion for `url2note`-style behavior. No ipylab dependency is needed. Our extension already owns the panel/model, and acknowledged stable-ID actions fit better than current-widget command dispatch.
 
-This paragraph describes the earlier 0.1.6 design baseline. Current source has ordinary live-cell edits, bounded shell subprocesses, and tracing. Still deferred: AI-triggered live-cell execution, images/screenshots, syntax search/rewrite tools, other-notebook live operations, and model-aware token budgeting. See [cell/kernel model](cell_kernel_model_and_context_selection.md) before expanding those contracts.
+This paragraph describes the earlier 0.1.6 design baseline. The new source checkpoint has ordinary live-cell edits, bounded shell subprocesses, tracing, and explicit native handoffs that execute identified cells in the original notebook queue. Still deferred are automatic capture composites, cross-notebook live operations, notebook delegation, and model-aware token budgeting. See the [implementation record](agent_tools_implementation.md) before expanding these contracts.
 
 ## Verification
 

@@ -17,6 +17,9 @@ from PIL import Image as PILImage
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = [
+    "automatic-tools.ipynb",
+    "tool-groups.ipynb",
+    "notebook-execution-handoffs.ipynb",
     "context-selection.ipynb",
     "quickstart.ipynb",
     "live-variables-and-tools.ipynb",
@@ -85,6 +88,16 @@ CATALOG_UI_CELLS = {
     ("live-variables-and-tools.ipynb", "live-insert-catalog-inspect"),
 }
 HEADLESS_UI_CELLS = {
+    ("tool-groups.ipynb", "groups-inspect-insert"): 'insert_tool_catalog(group="inspect")',
+    ("tool-groups.ipynb", "groups-inspect-receipt"): 'inspection_receipt.status',
+    ("tool-groups.ipynb", "groups-execution-insert"): 'insert_tools(group="execution")',
+    ("notebook-execution-handoffs.ipynb", "handoff-direct-request"):
+        'add_code_cell_and_execute(content=',
+    ("notebook-execution-handoffs.ipynb", "handoff-direct-inspect"): 'receipt.status',
+    ("notebook-execution-handoffs.ipynb", "handoff-direct-run-request"): 'run_and_prompt(',
+    ("notebook-execution-handoffs.ipynb", "handoff-direct-run-inspect"): 'run_receipt.status',
+    ("notebook-execution-handoffs.ipynb", "handoff-direct-prompt-request"): 'prompt_and_run(',
+    ("notebook-execution-handoffs.ipynb", "handoff-direct-prompt-inspect"): 'prompt_receipt.status',
     ("live-variables-and-tools.ipynb", "live-insert-tools-optional"):
         "insert_tools(",
     ("live-variables-and-tools.ipynb", "live-insert-tools-inspect"):

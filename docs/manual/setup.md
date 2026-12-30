@@ -32,6 +32,8 @@ uv run jupyter lab
 
 Install the extension in the environment running JupyterLab. Installing it only in a different notebook kernel's environment will not load its server component.
 
+The notebook starts with **Core** automatic tools. Change the user default with `defaultToolProfile` in JupyterLab's nbinlineai settings, or choose **Core**, **Agent**, or **None** in the notebook's **Tools** header. A notebook choice is saved only when you change it. Packaged kernel tools need nbinlineai installed in a separate kernel environment too; server file tools can still work without that kernel import. See [automatic tools and scope](../agent-tools.md).
+
 ChatGPT uses your account allowance, which has limits and may use additional credits. API requests are billed separately by their provider. The extension never switches from a selected ChatGPT connection to a paid API connection without your choice.
 
 ## ChatGPT connection
@@ -46,7 +48,7 @@ Signing in, checking status, and opening Configure AI do not change the notebook
 
 Each notebook has its own questions, context, declared tools, and Keep choices; your ChatGPT sign-in is shared. If sign-in expires, a model becomes unavailable, or usage is limited, your saved selection remains visible and requests pause until you reconnect or deliberately change it. **Disconnect** stops this Jupyter server's connection without signing you out of other apps or projects.
 
-The panel shows the notebook folder as location context and the JupyterLab project folder. **ChatGPT file access** currently reads **Notebook tools only**. Built-in ChatGPT file, shell, and browser actions are disabled. Enabled notebook tools run separately in Python with the kernel user's normal permissions, including its own working directory. The displayed folder does not confine Python or promise that the kernel has changed directory.
+The panel shows the notebook folder as location context and the JupyterLab project folder. **ChatGPT file access** currently reads **Notebook tools only**. Built-in ChatGPT file, shell, and browser actions are disabled. Core server file tools honor the notebook's selected server scope; Agent subprocess and explicit kernel tools run separately with the kernel user's normal permissions, including its own working directory. The displayed folder does not confine Python or promise that the kernel has changed directory.
 
 - [Manual](../user-guide.md)
 - [Next: Write and run AI questions](prompts.md)

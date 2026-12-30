@@ -56,3 +56,9 @@ test('older or invalid reports fall back instead of showing misleading counts', 
   assert.equal(runningProgressText('Generating…', null), 'Generating…');
   assert.equal(completedContextText(false), 'Done');
 });
+
+test('context reports accept the 128-tool host ceiling', () => {
+  const tools = Array.from({ length: 128 }, (_, index) => `tool_${index}`);
+  assert.equal(parseContextReport({ ...reportEvent, tools })?.tools.length, 128);
+  assert.equal(parseContextReport({ ...reportEvent, tools: [...tools, 'too_many'] }), null);
+});

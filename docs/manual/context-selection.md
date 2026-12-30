@@ -12,7 +12,7 @@ The notebook toolbar shows **Context**, the notebook-wide mode, and **Details**.
 
 ![Expanded Details shows the question, estimated context, and optional Check context action](../images/context-details.png)
 
-Open **Details** when you want to inspect the question being previewed, inclusion counts, or available tools. Clicking an AI question or its linked answer sets that preview target. Clicking another cell's **Include in AI context** checkbox retains it. Even **Full notebook** depends on the question. Its own answer must be excluded, its text consumes budget, and only applicable tool declarations at or above it are available. With no question selected, Details explains how to choose one; the notebook-wide mode can still be changed.
+Open **Details** when you want to inspect the question being previewed, inclusion counts, available automatic and explicit tools, or reasons a tool is unavailable. Clicking an AI question or its linked answer sets that preview target. Clicking another cell's **Include in AI context** checkbox retains it. Even **Full notebook** depends on the question. Its own answer must be excluded, its text consumes budget, and only applicable explicit tool declarations at or above it are available. With no question selected, Details explains how to choose one; the notebook-wide mode can still be changed.
 
 **Check context**, inside Details, is optional. It recalculates the estimate without contacting the AI provider or regenerating an answer, for example after you change a Python value or function. You do not need to press it before **Run AI** or Shift+Enter. Each run calculates its context automatically.
 
@@ -28,7 +28,7 @@ During the check, the button and status show **Checking…**. On success, Detail
 | **10 above** | The ten physical positions before the question, then eligibility and budget limits. |
 | **10 above + below** | Ten physical positions on each side, then eligibility and budget limits. |
 | **Custom** | Your saved individual cell choices. |
-| **Current question only** | No optional notebook text. The current question and enabled tools remain. |
+| **Current question only** | No optional notebook text. The current question, automatic profile, and enabled explicit tools remain. |
 
 The current question is always the required prompt. **Every answer linked to it is excluded**, wherever moved or duplicated. For the ten-cell windows, remove that question and its linked answers before counting. Raw, empty and otherwise ineligible cells still occupy positions. If the next ten cells contain two empty cells, the mode does not reach two cells farther to replace them. The generated answer never takes one of the ten below slots.
 
@@ -66,7 +66,7 @@ Ordinary Markdown is source text. A link or image reference does not fetch the l
 
 ## Preview and limits
 
-Preview shares the backend's actual context selector. It accounts for current live references and function descriptions, makes no provider request, calls no offered tool body and inserts no answer. It needs an existing idle Python kernel; missing definitions or a busy/unavailable kernel leave the precise estimate pending. Introspection can evaluate an object's Python representation, so preview is not a promise that arbitrary user-defined introspection has no effects.
+Preview shares the backend's actual context selector. It accounts for current live references and function descriptions, makes no provider request, calls no offered tool body and inserts no answer. Server tools do not need a kernel import. Explicit functions and packaged kernel tools need an existing idle Python kernel; missing definitions or a busy/unavailable kernel leave their precise estimate pending. Introspection can evaluate an object's Python representation, so preview is not a promise that arbitrary user-defined introspection has no effects.
 
 Edits, mode/target changes and kernel changes invalidate old estimates. Use **Details → Check context** if you want to inspect an updated estimate after live state changes. A preview is only a **first-round estimate**. Every run takes a fresh snapshot when its queued turn starts, independently of the preview target. Run All does this separately for each question. Later tool calls and results can leave less room for notebook text; the run status reports that trimming.
 
@@ -91,7 +91,7 @@ In Default, the checkbox reflects the **first-round fitted estimate**. Checked m
 
 ## Choose text and tools separately
 
-**Context** chooses a cell's text. Markdown and AI question cells containing tool declarations also have a **Tools** checkbox, labeled **Use tools from this cell**. Tools default to on, even when that cell's text is unchecked, outside a window or omitted by budget. The header lists the tools actually available for the target question separately.
+**Context** chooses a cell's text. The notebook header's **Tools** choice selects Core, Agent, or None; optional **Media** adds recording tools. Markdown and AI question cells containing explicit declarations have a separate **Tools** checkbox, labeled **Use tools from this cell**. That checkbox defaults to on, even when the cell's text is unchecked, outside a window or omitted by budget. Details lists the final available tool names and unavailable reasons. See [automatic tools](../agent-tools.md).
 
 Uncheck Tools to stop that cell declaring functions. The Tools checkbox is a saved per-cell choice, independent of Context mode. If another enabled cell declares the same tool, that other declaration still makes it available; see the [duplicate-declaration example](../faq.md#why-can-a-tool-still-be-available-after-i-disable-one-declaration-cell). The current question's own declarations can also be turned off; its required question text stays included. New declaration cells default to enabled. Code, raw cells and AI answers never declare tools.
 

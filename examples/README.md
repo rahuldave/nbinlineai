@@ -1,8 +1,12 @@
 # Notebook examples
 
-**START HERE:** [Starter tools tutorial](https://rahuldave.com/nbinlineai/notebooks/starter-tools-tutorial.html) inserts 19 default tool declarations and uses selected tools. Open a copy of [starter-tools-tutorial.ipynb](starter-tools-tutorial.ipynb) in JupyterLab.
+For the automatic path, copy [automatic-tools.ipynb](automatic-tools.ipynb) ([readable page](https://rahuldave.com/nbinlineai/notebooks/automatic-tools.html)). For **None** and explicit groups, copy [tool-groups.ipynb](tool-groups.ipynb) ([readable page](https://rahuldave.com/nbinlineai/notebooks/tool-groups.html)). For the three opt-in native handoffs, copy [notebook-execution-handoffs.ipynb](notebook-execution-handoffs.ipynb) ([readable page](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html)). These lessons include saved deterministic-provider answers with real tool and kernel effects. Their intros explain how to repeat the steps with your own connection.
+
+For explicit declarations, the [Starter tools tutorial](https://rahuldave.com/nbinlineai/notebooks/starter-tools-tutorial.html) inserts 19 starter-group declarations and uses selected tools. Open a copy of [starter-tools-tutorial.ipynb](starter-tools-tutorial.ipynb) in JupyterLab.
 
 Run the setup cell, then the catalog insertion cell containing `from nbinlineai.tools import *`. Inspect the inserted declaration, then try the AI questions with your connection. They practice disposable files, a saved notebook, live unsaved cells, insertion, and review. The five questions include real saved answers and observed-tool tables. Follow the notebook's fresh-run instructions to repeat them.
+
+The earlier lessons demonstrate explicit declarations. Choose **None** to repeat their recorded tool menus, or keep Core or Agent to add that automatic set. Existing imports and individual `&` references work with each choice.
 
 Choose a complete application below to see how several tools fit together, or use the [gallery](https://rahuldave.com/nbinlineai/examples.html) for another lesson. Open a copy of its `.ipynb` in JupyterLab; keep `data/` beside the notebooks that use it, and keep `media/owned-notebook-tab-2087303b97be.webm` beside the transforms notebook for offline use. The HTML pages let you read saved content without running it, while the editable originals are in this folder.
 
@@ -14,13 +18,13 @@ The application notebooks include saved AI answers and Python outputs from an is
 - [Data investigation](https://rahuldave.com/nbinlineai/notebooks/application-data-investigation.html): investigate fabricated data with live values, checks, and a written report.
 - [Project handoff](https://rahuldave.com/nbinlineai/notebooks/application-project-handoff.html): compare source with a method note, make a checked repair, verify it, and create a project handoff.
 
-The [application guide](https://rahuldave.com/nbinlineai/tool-applications.html) explains how the pieces fit together. The [dated audit](https://rahuldave.com/nbinlineai/example-audit.html) records earlier example runs and their limits. These examples target nbinlineai 0.1.19. For development, use the [main source setup](https://rahuldave.com/nbinlineai/development.html#set-up-from-source).
+The [application guide](https://rahuldave.com/nbinlineai/tool-applications.html) explains how the pieces fit together. The [dated audit](https://rahuldave.com/nbinlineai/example-audit.html) records earlier example runs and their limits. The earlier gallery examples target nbinlineai 0.1.19. The three new automatic-tools, tool-groups, and handoff lessons need this source branch. For development, use the [main source setup](https://rahuldave.com/nbinlineai/development.html#set-up-from-source).
 
-The [complete catalog](https://rahuldave.com/nbinlineai/examples.html) lists all 30 gallery notebooks and the [supporting ecosystem fixture](https://github.com/rahuldave/nbinlineai/blob/main/examples/data/ecosystem-lesson.ipynb). Each gallery page links its editable notebook source.
+The [complete catalog](https://rahuldave.com/nbinlineai/examples.html) lists the gallery notebooks and the [supporting ecosystem fixture](https://github.com/rahuldave/nbinlineai/blob/main/examples/data/ecosystem-lesson.ipynb). Each gallery page links its editable notebook source.
 
 Run setup code first. A normal Python call shows the kernel result; a nearby AI question asks the model to use the same tool. Some notebooks include observed-tool tables beside saved answers; ordinary nbinlineai answers do not automatically save a separate transcript. The starter tutorial also includes five worked questions.
 
-Importing a tool alone does not offer it to the model. Keep the relevant `&` declaration in an ordinary Markdown cell above the question or in the question itself. The 15 tools for reading or editing live cells act on the open notebook, including unsaved changes. Ask the AI to call one, such as `read_cell` or `insert_code`; calling it directly in Python raises an error with that instruction. Their examples compare the AI action with a manual edit in a second disposable notebook copy, so the first edit does not change the other route's starting cells.
+Importing a tool alone does not offer it to the model. Keep the relevant `&` declaration in an ordinary Markdown cell above the question or in the question itself. The default **Core** choice already offers `list_cells` and `read_cell`; **Agent** adds ordinary-cell editing and bounded subprocess commands. The 15 live-cell tools act on the open notebook, including unsaved changes. Ask the AI to call one, such as `read_cell` or `insert_code`; calling a live-cell tool directly in Python raises an error with that instruction. Their earlier examples compare the AI action with a manual edit in a second disposable notebook copy.
 
 Browser-media calls return mutable receipts immediately. A `running` or `waiting_for_user` receipt is not a finished capture or save. Complete the visible permission or chooser action, then run the later inspection cell. AI tool results are initial snapshots; a later `operation_status` question checks the terminal result.
 

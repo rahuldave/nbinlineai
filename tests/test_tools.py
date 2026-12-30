@@ -46,10 +46,11 @@ def test_registry_and_markdown_are_explicit() -> None:  # No accidental model to
         tools.tools_markdown(["tools_markdown"])
     with pytest.raises(ValueError, match="must not be repeated"):
         tools.tools_markdown(["list_notebooks", "list_notebooks"])
-    with pytest.raises(ValueError, match="at most 20"):
-        tools.tools_markdown(list(tools.TOOL_FUNCTIONS))
+    aliases = {f"custom_{index}": lambda: None for index in range(129)}
+    with pytest.raises(ValueError, match="at most 128"):
+        tools.tools_markdown(list(aliases), custom=aliases)
     for group, names in tools.TOOL_GROUPS.items():
-        assert len(names) <= 20
+        assert len(names) <= 128
         assert set(names) <= tools.TOOL_FUNCTIONS.keys()
         assert tools.tools_markdown(group=group).count("&`") == len(names)
     assert "&`" not in tools.tool_catalog()
@@ -58,6 +59,13 @@ def test_registry_and_markdown_are_explicit() -> None:  # No accidental model to
     assert len(tools.TOOL_GROUPS["code"]) == 9
     with pytest.raises(ValueError, match="Unknown tool group"):
         tools.tools_markdown(group="missing")
+
+
+def test_native_execution_requires_the_dedicated_handoff_group() -> None:
+    handoffs = {"add_code_cell_and_execute", "prompt_and_run", "run_and_prompt"}
+    assert set(tools.TOOL_GROUPS["handoffs"]) == handoffs
+    for group in ("starter", "notebook", "execution"):
+        assert handoffs.isdisjoint(tools.TOOL_GROUPS[group])
 
 
 def test_custom_reference_aliases_are_explicit_and_do_not_register() -> None:

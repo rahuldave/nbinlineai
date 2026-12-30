@@ -6,6 +6,17 @@ title: Development
 
 Students can install the prebuilt package without this setup. Contributors need Python 3.12+, Node.js 22.12+ (or 20.19+), uv, and JupyterLab 4.2 or newer.
 
+The automatic Core/Agent/None tool profiles and native execution handoffs in this main-based topic are source work, not part of published 0.1.19. Use [Set up from source](#set-up-from-source) in the implementation checkout to try them. The ongoing experimental branch described next is a separate source line and does not imply these features are there.
+
+During PR review, this implementation is on `codex/agentic-tool-profiles`. To try it in a uv project that starts JupyterLab, use:
+
+```bash
+uv add git+https://github.com/rahuldave/nbinlineai.git --branch codex/agentic-tool-profiles
+uv run jupyter lab
+```
+
+This command replaces that project's nbinlineai dependency with the topic source. It needs Node.js for the frontend build. Restart the Jupyter server after changing the installation. After the PR is integrated, use `--branch main` for the same source line. For an editable checkout, select the PR branch after cloning and before the setup commands below.
+
 ## Install the ongoing experimental branch in a JupyterLab project
 
 Notebook-agent execution experiments live on the long-running
@@ -130,7 +141,7 @@ Use an output directory containing exactly one version's wheel and source archiv
 
 ## Maintain the documentation
 
-The site source is the repository's `docs/` folder. [smalldocs](https://pypi.org/project/smalldocs/0.1.5/) **0.1.5** renders Markdown, source API pages, and saved notebook outputs into `docs/_site/` using [`docs/_smalldocs.yml`](_smalldocs.yml). The Python builder stages temporary copies of all `examples/**/*.ipynb`, including the supporting `data/ecosystem-lesson.ipynb`. The 30 gallery notebooks use `notebooks/name.html` URLs; the fixture has its own `notebooks/data/ecosystem-lesson.html` page. Set up the locked development environment, check the source API, then build and check the site:
+The site source is the repository's `docs/` folder. [smalldocs](https://pypi.org/project/smalldocs/0.1.5/) **0.1.5** renders Markdown, source API pages, and saved notebook outputs into `docs/_site/` using [`docs/_smalldocs.yml`](_smalldocs.yml). The Python builder stages temporary copies of all `examples/**/*.ipynb`, including the supporting `data/ecosystem-lesson.ipynb`. The 33 gallery notebooks use `notebooks/name.html` URLs; the fixture has its own `notebooks/data/ecosystem-lesson.html` page. Set up the locked development environment, check the source API, then build and check the site:
 
 ```bash
 uv sync --frozen --group dev --no-install-project --no-build --python 3.12
@@ -156,7 +167,7 @@ The adapter in `scripts/smalldocs_notebook.py` adds a page title and description
 
 For a new top-level notebook, add a clear first `#` heading and introductory paragraph, a link and short description in the guide, and a full `https://rahuldave.com/nbinlineai/notebooks/name.html` URL in public Markdown. Each HTML page links to its source notebook for download.
 
-The checker verifies required core pages and local links and anchors on every rendered HTML page. It also checks all 31 notebook pages, the 30 gallery links and separate fixture link, AI panel counts, saved-output coverage, source cell IDs, and each public tool row against the maintained notebook coverage map. The `docs/.nojekyll` marker is copied into the rendered site for GitHub Pages. The **Documentation site** workflow builds on every PR and publishes the rendered site to GitHub Pages after a push to `main`; the repository's Pages source is **GitHub Actions**. Its required check retains the legacy **Render and check Quarto site** name for the existing mainline ruleset; its implementation uses smalldocs. Check that workflow's build and deployment jobs after merge, then inspect the live [Notebook examples](examples.md) and [Tool catalog](tools.md).
+The checker verifies required core pages and local links and anchors on every rendered HTML page. It also checks all 34 notebook pages, the 33 gallery links and separate fixture link, AI panel counts, saved-output coverage, source cell IDs, and each public tool row against the maintained notebook coverage map. The `docs/.nojekyll` marker is copied into the rendered site for GitHub Pages. The **Documentation site** workflow builds on every PR and publishes the rendered site to GitHub Pages after a push to `main`; the repository's Pages source is **GitHub Actions**. Its required check retains the legacy **Render and check Quarto site** name for the existing mainline ruleset; its implementation uses smalldocs. Check that workflow's build and deployment jobs after merge, then inspect the live [Notebook examples](examples.md) and [Tool catalog](tools.md).
 
 - Write pages in Markdown with a title in YAML front matter. Quote titles containing a colon so smalldocs can parse them.
 - Keep links to other pages relative, such as `user-guide.md` from a root page or `../faq.md` from a manual chapter; smalldocs rewrites them to `.html` for the website.

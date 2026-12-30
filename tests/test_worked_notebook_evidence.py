@@ -1,11 +1,13 @@
 """The worked-evidence gate must not mistake prose or an initial receipt for success."""
 
+import hashlib
 import json
 from pathlib import Path
 
 import pytest
 
 from scripts.check_worked_evidence import (
+    _handoff_effect,
     _later_effect,
     _literal_insert_names,
     _observed_resume_transition,
@@ -77,6 +79,104 @@ def _fixture(tmp_path: Path, *, state: str = "completed", later: bool = False) -
 
 def _check(path: Path, *, strict: bool = True) -> list[str]:
     return validate_examples(path, require_executed=strict, public_tools={"example_tool"})
+
+
+def test_execution_handoff_requires_real_native_target_and_matching_source() -> None:
+    source = "print('native result')"
+    code = _code("native-target", source)
+    receipt = {
+        "name": "add_code_cell_and_execute", "status": "scheduled",
+        "cellId": "native-target", "codeCellId": "native-target",
+        "chainId": "chain-1", "stepId": "step-1",
+        "sourceSha256": hashlib.sha256(source.encode()).hexdigest(),
+        "executionCount": 1,
+    }
+    assert _handoff_effect([code], "add_code_cell_and_execute", receipt)
+    assert not _handoff_effect([code], "add_code_cell_and_execute",
+                               receipt | {"codeCellId": "missing-target"})
+    assert not _handoff_effect([code], "add_code_cell_and_execute",
+                               receipt | {"sourceSha256": "wrong-digest"})
+    assert not _handoff_effect([code], "add_code_cell_and_execute",
+                               receipt | {"status": "requested"})
+    assert not _handoff_effect([code], "add_code_cell_and_execute",
+                               receipt | {"executionCount": 2})
+    code["outputs"] = [{"output_type": "error", "ename": "RuntimeError", "evalue": "failed"}]
+    assert not _handoff_effect([code], "add_code_cell_and_execute", receipt)
+
+
+def test_prompt_handoff_requires_completed_child_and_nested_native_choice() -> None:
+    source = "print(6)"
+    code = _code("native-target", source)
+    child = _markdown("child", "Run code", {"nbinlineai": {"isPromptCell": True}})
+    answer = _markdown("answer", "Scheduled.", {
+        "nbinlineai": {"isOutputCell": True, "promptCellId": "child", "status": "done"}
+    })
+    trace = _markdown("trace", "Observed", {"nbinlineaiWorkedEvidence": {
+        "questionCellId": "child", "observedTools": [{
+            "name": "add_code_cell_and_execute", "chainId": "chain-1",
+            "cellId": "native-target", "resultState": "scheduled",
+        }]
+    }})
+    receipt = {
+        "name": "prompt_and_run", "status": "scheduled", "cellId": "child",
+        "chainId": "chain-1", "stepId": "step-1", "codeCellId": "native-target",
+        "sourceSha256": hashlib.sha256(source.encode()).hexdigest(),
+        "executionCount": 1, "childQuestionId": "child",
+    }
+    assert _handoff_effect([code, child, answer, trace], "prompt_and_run", receipt)
+    assert not _handoff_effect([code, child, trace], "prompt_and_run", receipt)
+    trace["metadata"]["nbinlineaiWorkedEvidence"]["observedTools"][0]["chainId"] = "other-chain"
+    assert not _handoff_effect([code, child, answer, trace], "prompt_and_run", receipt)
+
+
+def test_handoff_receipt_kind_rejects_unexecuted_target_in_full_gate(tmp_path: Path) -> None:
+    path = _fixture(tmp_path)
+    coverage_file = path / "tool-coverage.json"
+    coverage = json.loads(coverage_file.read_text())
+    entry = coverage.pop("example_tool")
+    entry.update(receipt_kind="execution_handoff", receipt_variable="receipt",
+                 receipt_inspect_cell="inspect")
+    coverage["add_code_cell_and_execute"] = entry
+    coverage_file.write_text(json.dumps(coverage))
+    notebook_file = path / "example.ipynb"
+    book = json.loads(notebook_file.read_text())
+    cells = book["cells"]
+    cells[0]["source"] = "receipt = add_code_cell_and_execute(content=\"print('native')\")"
+    cells[0]["metadata"]["nbinlineaiWorkedDirectCalls"][0]["name"] = "add_code_cell_and_execute"
+    cells[1]["source"] = "Use &" + chr(96) + "add_code_cell_and_execute" + chr(96) + "."
+    source = "print('native')"
+    receipt = {
+        "name": "add_code_cell_and_execute", "status": "scheduled",
+        "cellId": "native-target", "codeCellId": "native-target",
+        "chainId": "chain-1", "stepId": "step-1",
+        "sourceSha256": hashlib.sha256(source.encode()).hexdigest(),
+        "executionCount": 1,
+    }
+    cells[3]["metadata"]["nbinlineaiWorkedEvidence"]["observedTools"] = [
+        receipt | {"resultState": "scheduled"}
+    ]
+    cells.extend([
+        _code("native-target", source),
+        _code("inspect", "print(receipt.status)", metadata={
+            "nbinlineaiWorkedHandoff": receipt | {"variable": "receipt"}
+        }),
+    ])
+    notebook_file.write_text(json.dumps(book))
+    assert validate_examples(path, require_executed=True,
+                             public_tools={"add_code_cell_and_execute"}) == []
+    cells[-1]["metadata"]["nbinlineaiWorkedHandoff"]["sourceSha256"] = "wrong"
+    notebook_file.write_text(json.dumps(book))
+    assert "handoff receipt lacks matching native execution proof" in "\n".join(
+        validate_examples(path, require_executed=True,
+                          public_tools={"add_code_cell_and_execute"})
+    )
+    cells[-1]["metadata"]["nbinlineaiWorkedHandoff"]["sourceSha256"] = receipt["sourceSha256"]
+    cells[-2]["execution_count"] = None
+    notebook_file.write_text(json.dumps(book))
+    assert "no completed result or linked later operation effect" in "\n".join(
+        validate_examples(path, require_executed=True,
+                          public_tools={"add_code_cell_and_execute"})
+    )
 
 
 @pytest.mark.parametrize("name", ["start_camera", "capture_camera", "record_camera"])

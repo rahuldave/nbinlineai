@@ -108,8 +108,8 @@ def assert_reference_limit(cells: list[dict]) -> None:
             continue
         ai = cell.get("metadata", {}).get("nbinlineai", {})
         if ai.get("isPromptCell"):
-            assert len(active_tool_offers(cells, index)) <= 20, cell["id"]
-    assert len(active_tool_offers(cells, len(cells) - 1)) <= 20
+            assert len(active_tool_offers(cells, index)) <= 128, cell["id"]
+    assert len(active_tool_offers(cells, len(cells) - 1)) <= 128
 
 
 def demo_is_actionable(cells: list[dict], index: int, name: str) -> bool:
@@ -233,7 +233,7 @@ def test_rejects_disabled_and_answer_declarations(metadata: dict) -> None:
 
 def test_prior_question_references_count_toward_limit() -> None:
     cells = [_markdown(f"question-{n}", f"Use &`tool_{n}` now.", {"isPromptCell": True})
-             for n in range(21)]
+             for n in range(129)]
     with pytest.raises(AssertionError):
         assert_reference_limit(cells)
 

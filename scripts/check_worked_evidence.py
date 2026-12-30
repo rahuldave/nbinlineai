@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -225,6 +226,49 @@ def _observed_resume_transition(
     )
 
 
+def _handoff_effect(cells: list[dict[str, Any]], name: str, receipt: dict[str, Any]) -> bool:
+    """Check a scheduled handoff against saved native execution, not its receipt alone."""
+    if (receipt.get("status") != "scheduled" or receipt.get("name") != name
+            or not all(isinstance(receipt.get(key), str) and receipt[key]
+                       for key in ("cellId", "chainId", "stepId", "codeCellId", "sourceSha256"))
+            or not isinstance(receipt.get("executionCount"), int)
+            or receipt["executionCount"] < 1):
+        return False
+    try:
+        _, code = _cell(cells, receipt["codeCellId"])
+    except ValueError:
+        return False
+    if (code.get("cell_type") != "code"
+            or code.get("execution_count") != receipt["executionCount"]
+            or hashlib.sha256(_source(code).encode("utf-8")).hexdigest() != receipt["sourceSha256"]
+            or not code.get("outputs")
+            or any(output.get("output_type") == "error" for output in code["outputs"])):
+        return False
+    if name != "prompt_and_run" and receipt["cellId"] != receipt["codeCellId"]:
+        return False
+    if name in {"prompt_and_run", "run_and_prompt"}:
+        child_id = receipt.get("childQuestionId")
+        if not isinstance(child_id, str) or not child_id:
+            return False
+        try:
+            _, child = _cell(cells, child_id)
+            _answer(cells, child_id)
+        except ValueError:
+            return False
+        if (child.get("cell_type") != "markdown"
+                or not child.get("metadata", {}).get("nbinlineai", {}).get("isPromptCell")):
+            return False
+        if name == "prompt_and_run":
+            if receipt["cellId"] != child_id:
+                return False
+            if not any(call.get("name") == "add_code_cell_and_execute"
+                       and call.get("chainId") == receipt["chainId"]
+                       and call.get("cellId") == receipt["codeCellId"]
+                       for call in _observed(cells, child_id)):
+                return False
+    return True
+
+
 def _reject_execution_deferral(entry: dict[str, Any]) -> None:
     """Reject stale waivers now that every worked tool has direct evidence."""
     if "execution_deferral" in entry:
@@ -334,16 +378,21 @@ def validate_examples(
                     if not calls:
                         raise ValueError("no observed live call of named tool")
                     if not any(
-                        (call.get("resultState") == "completed"
-                         and (name == "operation_status" or call.get("operationState") not in {
-                             "requested", "waiting_for_user", "running", "paused", "saving",
-                             "cancelled", "failed", "expired",
-                         }))
-                        or (call.get("resultState") == "receipt accepted"
-                            and isinstance(call.get("operationId"), str)
-                            and (_later_effect(ai_cells, question_index, call)
-                                 or _observed_resume_transition(
-                                     ai_cells, question_index, ai["cell_id"], call)))
+                        (call.get("resultState") == "scheduled"
+                         and _handoff_effect(ai_cells, name, call))
+                        if name in {"add_code_cell_and_execute", "prompt_and_run", "run_and_prompt"}
+                        else (
+                            (call.get("resultState") == "completed"
+                             and (name == "operation_status" or call.get("operationState") not in {
+                                 "requested", "waiting_for_user", "running", "paused", "saving",
+                                 "cancelled", "failed", "expired",
+                             }))
+                            or (call.get("resultState") == "receipt accepted"
+                                and isinstance(call.get("operationId"), str)
+                                and (_later_effect(ai_cells, question_index, call)
+                                     or _observed_resume_transition(
+                                         ai_cells, question_index, ai["cell_id"], call)))
+                        )
                         for call in calls
                     ):
                         raise ValueError("no completed result or linked later operation effect")
@@ -397,6 +446,12 @@ def validate_examples(
                                 or set(declarations) != requested_names
                                 or inserted_names != requested_names):
                             raise ValueError("inserted declaration cell does not match receipt")
+                    elif entry.get("receipt_kind") == "execution_handoff":
+                        handoff = inspect.get("metadata", {}).get("nbinlineaiWorkedHandoff")
+                        if (not isinstance(handoff, dict)
+                                or handoff.get("variable") != variable
+                                or not _handoff_effect(normal_cells, name, handoff)):
+                            raise ValueError("handoff receipt lacks matching native execution proof")
                     else:
                         receipts = inspect.get("metadata", {}).get("nbinlineaiWorkedReceipts", [])
                         if not any(

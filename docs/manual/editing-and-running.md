@@ -54,6 +54,10 @@ Each run uses the notebook's current context policy and cell choices, selected m
 
 JupyterLab's normal execution commands recognize AI prompts. Code and AI work complete in notebook order. An AI answer and its model tool calls finish before the next selected cell runs. Each AI prompt uses its effective notebook/cell Keep answer choice.
 
+Three explicitly declared [notebook handoffs](../agent-tools.md#hand-a-turn-to-a-native-notebook-cell) can end the current AI turn and queue a visible code execution or follow-up AI question. They are not part of automatic Agent. `add_code_cell_and_execute` runs code without an AI follow-up. `run_and_prompt` runs code in the same live kernel, then gives its actual bounded result to a separate AI question. `prompt_and_run` starts a follow-up question that must choose a code cell to run.
+
+A direct Python call returns a mutable receipt promptly; it does not wait inside that running cell. The chain stops after eight handoffs. `run_python` under Agent instead uses a fresh subprocess without live notebook variables.
+
 | Action in JupyterLab | Behavior with nbinlineai |
 | --- | --- |
 | Shift+Enter, Ctrl+Enter, or the usual Run command | Executes selected cells; an AI prompt runs or keeps its answer according to its setting. |
@@ -73,7 +77,7 @@ An AI browser-tool reply is an initial operation snapshot. When a later question
 
 An AI error or cancellation stops the remaining cells in that execution batch. Correct the problem and start another run when ready. Do not edit, move, or delete cells during a batch if you want a reproducible sequence.
 
-Click **Cancel** to stop an active response. Cancelling does not undo function calls that have already changed your notebook state. A partial answer may remain; cancelled and failed answers are not used as completed conversation history.
+Click **Cancel** to stop an active response. Cancelling stops new dispatch and requests cleanup of owned work; it does not undo function calls or cell actions that already completed, or guarantee rollback of a subprocess already started. A partial answer may remain; cancelled and failed answers are not used as completed conversation history.
 
 Editing the text of a failed or cancelled answer does not turn it into a completed exchange. To provide that corrected text as context, copy it into an ordinary Markdown cell above the next prompt, or rerun the original prompt successfully.
 
