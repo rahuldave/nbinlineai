@@ -1,6 +1,6 @@
 # Automatic tools and notebook handoffs: main-based source checkpoint
 
-**Status:** Implemented on `codex/agentic-tool-profiles`, a main-based topic for PR integration into `main`. The work changes source without publishing a release. PyPI and the `v0.1.19` tag still contain version 0.1.19 without these changes.
+**Status:** Integrated into `main` by PR #58 at `5a4b63c08de44aa68c61a3595fb1b6a5db1fe071` and included in the 0.1.20 release candidate. This page preserves the implementation checks. The [0.1.20 release record](release_0_1_20_review.md) tracks packaging and publication; PyPI remains at 0.1.19 until that record confirms upload.
 
 **Provenance:** The implementation starts from `main` commit `cb86992bd3c38c51e4b8801a1a5d011795f0515f`. The [pre-work agent tools spec](agent_tools_spec.md) is recorded at `b8653a82`. Experimental commit `ffd3ec6` supplied a reference for the three native handoffs; it is not a mainline implementation revision. The selected PR target for this work is `main`. The PR review packet records the exact reviewed implementation head, independent findings, and CI state.
 
@@ -130,4 +130,4 @@ A refreshed isolated run captured 17 completed answers and readable observed-cal
 
 ## Remaining work
 
-This source checkpoint does not bump a version, publish PyPI, tag Git, or deploy the site. A later release needs its own reviewed release PR and the checks in [releasing](releasing.md). The phase 1b capture composites and phase 2 notebook delegation remain deferred. A later kernel-execution proposal is separate from these native cell handoffs and Agent's fresh subprocess tools.
+The original source checkpoint did not publish a release. The 0.1.20 candidate now follows the separate [release record](release_0_1_20_review.md) and [release checklist](releasing.md). The phase 1b capture composites and phase 2 notebook delegation remain deferred. A later kernel-execution proposal is separate from these native cell handoffs and Agent's fresh subprocess tools.
