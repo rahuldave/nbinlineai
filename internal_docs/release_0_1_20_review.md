@@ -1,6 +1,6 @@
 # Version 0.1.20 release and review record
 
-Status: **release candidate; publication pending**.
+Status: **published and verified on December 30, 2026**.
 
 Version 0.1.20 packages the automatic tool profiles and native notebook
 handoffs integrated by [PR #58](https://github.com/rahuldave/nbinlineai/pull/58).
@@ -8,11 +8,19 @@ The approved main baseline is `5a4b63c08de44aa68c61a3595fb1b6a5db1fe071`.
 Its tree matches reviewed implementation head
 `e13af8597e5f40321557647dcc082330e99dc2e7`.
 
-The release candidate is prepared in
+The release was prepared in
 `/Users/rahul/Projects/nbinlineai-release-0.1.20` on
 `codex/swutlzvv-release-0-1-20`, targeting main. The primary checkout remains
 on main. Gest task `swutlzvv` tracks release preparation, review, publication,
 verification and retirement of the task's extra Rex terminals.
+
+[Release PR #59](https://github.com/rahuldave/nbinlineai/pull/59) merged as
+`ba8a771d5c95ff7c6e8b17c6f2b045be145ac5b0`. Its tree matches independently reviewed
+`424b3bed0d92821b55375a35d001a11455c5a0c3`. The pushed annotated
+[`v0.1.20` tag](https://github.com/rahuldave/nbinlineai/tree/v0.1.20) points to
+that merge; its tag object is `331e4ae4780b4d675b1f5f05be93ea232e179e98`.
+This later publication record changes internal Markdown only, outside the
+package archives. The release tag remains at the audited source merge.
 
 ## Changes delivered
 
@@ -20,8 +28,8 @@ verification and retirement of the task's extra Rex terminals.
   Agent adds ordinary-cell edits, checked server-file writes and bounded
   Python or shell subprocesses. None retains explicit declarations only.
   Media separately offers the existing camera and microphone recordings.
-- Three explicitly offered native handoffs finish the current AI question or
-  Python caller before scheduling a successor in the same notebook and kernel.
+- Three explicitly offered native handoffs schedule a successor that runs after
+  the current AI question or Python caller finishes, in the same notebook and kernel.
   Their receipts report scheduling; visible code output confirms execution.
   The dedicated `handoffs` group preserves the older groups' grants.
 - Explicit imports, aliases, custom functions and groups remain supported.
@@ -29,7 +37,8 @@ verification and retirement of the task's extra Rex terminals.
   existing 64,000-character estimate for each host submission.
 - The website and three new worked lessons explain setup, manual or Python
   routes, AI questions, observed results, receipts and adaptations. All 33
-  gallery notebooks and the supporting data notebook are retained. The three new lessons have 17 saved answers
+  gallery notebooks and the supporting data notebook are retained. The three
+  new lessons have 17 saved answers
   from a deterministic provider and real tool, file, subprocess and kernel
   effects. Earlier source wording in saved results is preserved as evidence.
 - FastLLM 0.0.63 retains the directly pinned aidialog 0.0.35 dependency needed
@@ -62,12 +71,25 @@ No paid model or physical-device acceptance is claimed.
 Independent source review by `/root/automatic_tools_frontend` confirmed aligned
 versions, unchanged dependency versions and preserved notebook results. Its
 only finding clarified the gallery count versus the supporting data notebook;
-the wording was corrected. Required release PR checks and publication remain
-pending.
+the wording was corrected. All required release PR checks passed at the exact reviewed head.
+
+The [source validation run](https://github.com/rahuldave/nbinlineai/actions/runs/52800938433)
+passed 794 Python, 129 frontend and 129 default browser tests; four opt-in
+capture/subscription cases were skipped in that configuration. The three
+optional subscription scenarios passed separately as described above.
+
+The [runtime matrix](https://github.com/rahuldave/nbinlineai/actions/runs/52800938435)
+passed all 14 platform and musl variants. Its first two macOS ARM jobs were
+cancelled with no assigned runner or executed steps; GitHub reported hosted
+capacity constraints. Their retry passed without source or coverage changes.
+
+The [documentation run](https://github.com/rahuldave/nbinlineai/actions/runs/52800938436)
+also passed. The release head had 20 successful checks and three expected
+unused documentation/publication routes skipped.
 
 The preceding main-push runtime aggregate failed because two macOS ARM jobs
 never acquired runners and executed no steps. Its source and documentation
-checks passed. The release matrix must pass without removing those variants.
+checks passed. The release matrix subsequently passed without removing those variants.
 
 ## Distribution audit and installation
 
@@ -96,11 +118,23 @@ corrected that environment issue without a product change.
 
 ## Publication
 
-PyPI still contains 0.1.19 while this record says publication is pending.
-Version 0.1.20 and its tag were absent during preflight. After candidate
-integration and audit, publish only the checked wheel and source archive,
-push the annotated source tag, compare public file hashes, and verify a fresh
-public-index installation and both Jupyter extension discoveries.
+[PyPI 0.1.20](https://pypi.org/project/nbinlineai/0.1.20/) accepted the wheel
+at 17:47:52 UTC and the source archive at 17:47:57 UTC on December 30.
+Both public metadata entries and direct public downloads match the sizes and
+SHA-256 hashes above; neither file is yanked. PyPI reported 0.1.20 as the
+latest release. Its project page rendered the new README with Core/Agent,
+examples and installation guidance.
+
+A separate fresh Python 3.14 environment installed exactly 0.1.20 from the
+public PyPI index without cached packages. All 109 packages were compatible.
+Imports came from that environment's site-packages; the registry contained
+99 tools and the dedicated handoff group. The fixture was present, and the
+published downloaded wheel passed both extension discoveries, server status
+and the isolated quickstart UI check. No real keys or paid model calls were
+used. The owned server was stopped afterward.
+
+Sanitized source, artifact, public-download, installation and website reports
+are retained at `/Users/rahul/.codex/artifacts/nbinlineai/0.1.20`.
 
 Builds and browser tests run sequentially when they share generated assets.
 Owned test servers use port 8897 and temporary notebooks and configuration.
@@ -110,9 +144,19 @@ Port 8888 and the user's notebooks remain outside this release verification.
 
 The release updates public installation guidance, notebook teaching cells and
 the implementation handoff. Historical saved answers and observed-call evidence
-remain unchanged. Main's existing workflow publishes the website after merge;
-record its deployment and check the live example and catalog pages.
+remain unchanged.
+
+[Pages run 52805411839](https://github.com/rahuldave/nbinlineai/actions/runs/52805411839)
+published the source merge successfully. A live crawl fetched all 113 public
+resources and checked all 73 HTML pages, notebook outputs, catalog rows,
+links and anchors. All HTML matched the local render and showed the new
+version where expected.
+
+The sitemap and two renderer theme assets differed
+from the local build; those asset differences were recorded, not overwritten.
+The deployment build validated the `.nojekyll` marker separately from the
+HTTP-resource count. The experimental branch is unchanged.
 
 The task closed 52 completed Rex terminals after checking their ownership and
-process state. One owned shell is reused for release commands and will close
-after publication and verification. Unrelated terminals are preserved.
+process state. One owned shell handled release commands and will close after
+this publication record is integrated. Unrelated terminals are preserved.

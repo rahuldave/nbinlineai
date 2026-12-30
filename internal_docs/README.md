@@ -1,10 +1,10 @@
 # Internal documentation index
 
-## Version 0.1.20 release candidate
+## Version 0.1.20 published and verified
 
-The [0.1.20 release record](release_0_1_20_review.md) tracks the candidate for automatic tool profiles and native notebook handoffs. PR #58 integrated the implementation into main as `5a4b63c`; publication is pending. PyPI remains at 0.1.19 until the release record confirms the new files and installation checks.
+The [0.1.20 release record](release_0_1_20_review.md) documents the automatic tool profiles and native notebook handoffs release. Release PR #59 merged as `ba8a771`; the annotated `v0.1.20` tag points there. Both PyPI downloads match audited hashes, and a fresh public-index installation, installed UI and live website checks passed.
 
-The [agent tools spec](agent_tools_spec.md) at `b8653a82` preserves the pre-work proposal. The [implementation record](agent_tools_implementation.md) covers Core, Agent, None, optional Media recordings, scoped server files, and three explicit handoffs. Experimental `ffd3ec6` supplied reference code; this release does not promote that branch wholesale. Read the [developer handoff](developer_handoff.md) for current delivery status.
+The [agent tools spec](agent_tools_spec.md) at `b8653a82` preserves the pre-work proposal. The [implementation record](agent_tools_implementation.md) covers Core, Agent, None, optional Media recordings, scoped server files, and three explicit handoffs integrated by PR #58. Experimental `ffd3ec6` supplied reference code; this release did not promote that branch wholesale. Read the [developer handoff](developer_handoff.md) for current delivery status.
 
 The [published 0.1.19 release](release_0_1_19_review.md) includes Docments parameter descriptions, complete tool source documentation and the worked starter tutorial. Its record gives independent reviews, release CI, audited public hashes, fresh installation and live-site verification.
 
@@ -33,7 +33,7 @@ stale primary checkouts. Public docs and examples also follow their code.
 
 Historical release-baseline review: **2026-09-24**, after the **0.1.14** release. Public PyPI archives and download hashes, a fresh PyPI-index install, compatibility CI, source and live documentation were verified; see [the release record](releasing.md). Context selection shipped in 0.1.8; clearer controls in 0.1.9; AI-cell backgrounds, editable starters, prompt focus and code insertion in 0.1.10. Version 0.1.12 retained 51 curated tools with pure Python search/document parsing and deferred the four remold syntax tools; 0.1.11 introduced the expanded catalog and disposable project example. The Jupyter AI/Codex examples include an authenticated agent trial. These files are public repository content, although excluded from PyPI archives and the documentation site.
 
-The [current handoff](developer_handoff.md) describes released behavior through 0.1.19. The [0.1.17 release record](release_0_1_17_review.md) describes the common-instructions release, independent reviews, public artifact hashes, clean installation and site verification. The [0.1.16 release record](release_0_1_16_review.md) preserves the earlier full-delta review and media-tool release evidence. Verify applicability to your code branch.
+The [current handoff](developer_handoff.md) describes released behavior through 0.1.20. The [0.1.17 release record](release_0_1_17_review.md) describes the common-instructions release, independent reviews, public artifact hashes, clean installation and site verification. The [0.1.16 release record](release_0_1_16_review.md) preserves the earlier full-delta review and media-tool release evidence. Verify applicability to your code branch.
 
 The [worked notebook acceptance record](worked_notebooks_acceptance.md)
 preserves PR #35's source checkpoint, real saved examples, paired tool evidence,
@@ -73,7 +73,7 @@ are included in published 0.1.16; see the [release verification](releasing.md#ve
 
 1. [AGENTS.md](../AGENTS.md): constraints, invariants, tools, and verification workflow.
 2. [Developer handoff](developer_handoff.md): released state, source map, testing details, and known limitations.
-3. Read [Automatic tools and notebook handoffs](agent_tools_implementation.md) for the implementation integrated into main and the 0.1.20 candidate.
+3. Read [Automatic tools and notebook handoffs](agent_tools_implementation.md) for the implementation integrated into main and released in 0.1.20.
 4. [Cell/kernel model and context selection](cell_kernel_model_and_context_selection.md) covers the released snapshot, selection, tool discovery, budget, preview and execution boundaries.
 5. [Bundled tools and frontend interface](bundled_tools.md) describes released tools and transports, with a pointer to the new source contract.
 6. [Release records](releasing.md): tested and published versions, hashes, and deployment results.

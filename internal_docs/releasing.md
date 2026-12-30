@@ -2,7 +2,7 @@
 
 The first public release is `0.1.0`. The PyPI package is named `nbinlineai`, and its public repository is [rahuldave/nbinlineai](https://github.com/rahuldave/nbinlineai). The package README is written for students installing from JupyterLab or into their own `uv` project; developer and release details remain here.
 
-The [0.1.20 release candidate record](release_0_1_20_review.md) tracks the automatic tools and native handoffs release. Publication is pending until that record confirms uploaded files and public verification.
+The [published 0.1.20 release record](release_0_1_20_review.md) documents automatic tools and native handoffs, independent reviews, audited artifacts, public downloads, fresh installation and website verification.
 
 ## Before building
 
@@ -461,3 +461,24 @@ review, strict archive checks, installed-wheel UI, public download hashes,
 a fresh public-index installation and the complete live-site check passed.
 The [full release record](release_0_1_19_review.md) contains the hashes,
 review dispositions, installation provenance and CI/deployment references.
+
+
+<a id="version-0120--published-and-verified"></a>
+
+## Version 0.1.20: published and verified
+
+Version **0.1.20** was published on December 30, 2026 from PR #59 merge
+`ba8a771d5c95ff7c6e8b17c6f2b045be145ac5b0`, matching reviewed candidate
+`424b3bed0d92821b55375a35d001a11455c5a0c3`. The pushed annotated `v0.1.20`
+tag identifies that source. It includes automatic Core/Agent/None profiles,
+optional Media recordings, scoped server files and three explicit native
+notebook handoffs, plus the explained worked lessons. Later capture composites,
+notebook delegation and the separate experimental branch remain outside scope.
+
+Required release PR checks passed 794 Python, 129 frontend and 129 default
+browser tests, plus all 14 runtime variants. Three optional deterministic
+subscription scenarios passed separately. Independent source and distribution
+reviews, strict metadata and archive checks, installed-wheel UI, public hashes,
+a fresh public-index installation and the complete live-site check passed.
+The [full release record](release_0_1_20_review.md) contains exact hashes,
+run IDs, finding dispositions, preserved example evidence and verification limits.
