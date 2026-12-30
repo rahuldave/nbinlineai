@@ -4,7 +4,7 @@ Ask AI questions inside a JupyterLab notebook. Each question and answer is an ed
 
 ![Notebook AI defaults, a question, and its saved answer](https://raw.githubusercontent.com/rahuldave/nbinlineai/main/docs/images/overview.png)
 
-These new choices and handoffs are main-based source work, not part of the published 0.1.19 package yet. See [development setup](https://rahuldave.com/nbinlineai/development.html) to try source changes.
+Version **0.1.20** adds automatic Core, Agent, and None tool choices, scoped server files, and three explicit native notebook handoffs. The [worked examples](https://rahuldave.com/nbinlineai/examples.html#automatic-tools-and-native-handoffs) explain setup, Python or manual steps, AI questions, and actual results.
 
 ## Start in JupyterLab
 
@@ -42,7 +42,7 @@ Use **Configure AI → Defaults → Common response instructions** to set guidan
 
 The notebook's **Tools** choice starts at **Core**. Choose **Agent** to allow live notebook edits, checked server file writes, and bounded commands with the kernel user's OS permissions. Choose **None** for explicit `&` declarations only. **Media** is a separate opt-in. **Details → Check context** shows the tools actually offered and why a tool is unavailable. [Automatic tools](https://rahuldave.com/nbinlineai/agent-tools.html) describes the grants and file scope.
 
-Version **0.1.19** gives the model parameter descriptions from tool source comments when those comments are available. Start with the [worked tools tutorial](https://rahuldave.com/nbinlineai/notebooks/starter-tools-tutorial.html), then use the [Tool API reference](https://rahuldave.com/nbinlineai/tool-api.html) to check parameters and results.
+Since **0.1.19**, the model receives parameter descriptions from tool source comments when those comments are available. Start with the [worked tools tutorial](https://rahuldave.com/nbinlineai/notebooks/starter-tools-tutorial.html), then use the [Tool API reference](https://rahuldave.com/nbinlineai/tool-api.html) to check parameters and results.
 
 The [Tool catalog](https://rahuldave.com/nbinlineai/tools.html) lists each function and links to a normal Python or JupyterLab demonstration and a concise AI-tool question. The [notebook examples](https://rahuldave.com/nbinlineai/examples.html) include Core/Agent, explicit groups, and three native execution handoffs. Open a copy before editing it. `insert_code` still leaves a code draft unexecuted; handoff tools execute a named cell only when you explicitly offer them.
 

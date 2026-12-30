@@ -1,8 +1,8 @@
 # Developer handoff
 
-**Current main-based source checkpoint (unreleased, 2026-12-30).** Automatic Core, Agent, and None tool profiles, optional Media recordings, scoped server file tools, and three explicit native notebook handoffs are implemented in a topic checkout based on `main` `cb86992`. The selected PR target is `main`. The [implementation record](agent_tools_implementation.md) gives the source map, boundaries, checks, and deferred work. It follows the pre-work spec at `b8653a82`; experimental `ffd3ec6` is a handoff reference, not a mainline release.
+**0.1.20 release candidate (2026-12-30).** PR #58 merged automatic Core, Agent, and None tool profiles, optional Media recordings, scoped server files, and three explicit native notebook handoffs into main as `5a4b63c`. The [implementation record](agent_tools_implementation.md) preserves its contracts, tests and deferred work. The [release record](release_0_1_20_review.md) tracks the main-based release candidate, package audits, independent reviews, publication and verification.
 
-This source checkpoint has no merged PR or publication record yet. Python, npm, lockfile, Git tag, and PyPI remain at 0.1.19. Read the release entries below for installed behavior. A release requires a separate version bump, reviewed artifacts, publication, and verification.
+Candidate version metadata is 0.1.20. PyPI and `v0.1.19` remain at 0.1.19 until publication is verified. The experimental branch is separate; its `ffd3ec6` commit supplied reference handoff code, not a wholesale promotion. Phase 1b capture composites and phase 2 delegation remain deferred.
 
 **0.1.19 published and verified (2026-11-12).** PR #56 merged as `567a558f191321d1d76b4643cf9e26c80132bcb4`, matching independently reviewed `fad6141`. The pushed annotated `v0.1.19` tag identifies that source. Models now receive tool parameter descriptions from Docments comments when source is available. The release packages complete tool docstrings, the generated API reference and the worked starter tutorial.
 

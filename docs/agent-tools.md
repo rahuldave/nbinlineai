@@ -4,7 +4,7 @@ title: Automatic tools and notebook handoffs
 
 # Automatic tools and notebook handoffs
 
-**Source status:** This guide describes the current main-based feature work. It is not in the published 0.1.19 package yet. Install from this source branch to try it before a later release.
+**Version:** Automatic tool profiles and native notebook handoffs require nbinlineai **0.1.20** or later. Upgrade the Jupyter server installation and any separate kernel installation, then restart those processes before trying the examples.
 
 An AI question can use a small set of tools without a setup cell. The notebook's **Tools** choice controls that automatic set. You can still offer your own Python functions or individual bundled tools with ``&`name` `` in the question or an earlier Markdown note.
 

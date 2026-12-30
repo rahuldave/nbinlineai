@@ -18,7 +18,7 @@ The rendered notebook pages show any outputs and AI answers saved in their sourc
 
 The three new automatic-tools, tool-groups, and notebook-handoffs lessons include saved deterministic-provider answers and observed tool effects. Their intros explain the fixture and how to repeat a question with your connection.
 
-These three notebooks cover main-based source work that is not in the published 0.1.19 package yet.
+These three notebooks require nbinlineai **0.1.20** or later. Their explanations compare Python or manual JupyterLab actions with AI questions and show the observed results.
 
 Ordinary nbinlineai answers do not automatically save a separate tool transcript, and an answer merely suggesting a call does not establish that it ran. Python-only setup needs no provider. To compare an AI edit with a manual edit, use a second disposable copy of the notebook. The second copy keeps the first edit from changing the cells used in the other route.
 

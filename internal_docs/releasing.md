@@ -2,6 +2,8 @@
 
 The first public release is `0.1.0`. The PyPI package is named `nbinlineai`, and its public repository is [rahuldave/nbinlineai](https://github.com/rahuldave/nbinlineai). The package README is written for students installing from JupyterLab or into their own `uv` project; developer and release details remain here.
 
+The [0.1.20 release candidate record](release_0_1_20_review.md) tracks the automatic tools and native handoffs release. Publication is pending until that record confirms uploaded files and public verification.
+
 ## Before building
 
 1. Confirm the version matches in `pyproject.toml`, `package.json`, and `nbinlineai/__init__.py`.

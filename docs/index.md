@@ -18,13 +18,13 @@ The [setup chapter](manual/setup.md) walks through installation and connections.
 
 ## Learn by doing
 
-Version **0.1.19** includes parameter descriptions for model tools and a [worked starter tutorial](https://rahuldave.com/nbinlineai/notebooks/starter-tools-tutorial.html). The [Tool API reference](tool-api.md) gives types, parameter descriptions, result descriptions and function docstrings from the Python source.
+Since **0.1.19**, nbinlineai includes parameter descriptions for model tools and a [worked starter tutorial](https://rahuldave.com/nbinlineai/notebooks/starter-tools-tutorial.html). The [Tool API reference](tool-api.md) gives types, parameter descriptions, result descriptions and function docstrings from the Python source.
 
 The [notebook gallery](examples.md) has walkthroughs and complete tool-catalog notebooks. Each tool in the [Tool catalog](tools.md) links to a concrete normal Python or JupyterLab action and an AI question. The examples use disposable inputs; copy a notebook before editing it.
 
 The [automatic tools guide](agent-tools.md) explains Core, Agent, None, optional Media, server file scope, and native notebook execution handoffs. **Agent** grants live edits and bounded subprocess commands as well as scoped file writes. The new [automatic tools](https://rahuldave.com/nbinlineai/notebooks/automatic-tools.html), [tool groups](https://rahuldave.com/nbinlineai/notebooks/tool-groups.html), and [notebook handoffs](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html) notebooks include worked deterministic-provider answers and real tool effects.
 
-These new features are main-based source work and are not in the published 0.1.19 package yet.
+Version **0.1.20** adds these automatic tools and explicit notebook handoffs. Upgrade the package in the environment that starts JupyterLab, then restart the whole Jupyter server and refresh its page. Restart notebook kernels before importing the updated tools.
 
 A tool declaration gives the model access to a selected function, but it does not make the function run by itself. A direct browser-media call from Python returns a mutable receipt before browser work finishes. Its status and result can change after the call returns.
 

@@ -6,16 +6,14 @@ title: Development
 
 Students can install the prebuilt package without this setup. Contributors need Python 3.12+, Node.js 22.12+ (or 20.19+), uv, and JupyterLab 4.2 or newer.
 
-The automatic Core/Agent/None tool profiles and native execution handoffs in this main-based topic are source work, not part of published 0.1.19. Use [Set up from source](#set-up-from-source) in the implementation checkout to try them. The ongoing experimental branch described next is a separate source line and does not imply these features are there.
-
-During PR review, this implementation is on `codex/agentic-tool-profiles`. To try it in a uv project that starts JupyterLab, use:
+Version **0.1.20** includes automatic Core/Agent/None tool profiles and three explicit native execution handoffs. To install the release in the uv project that starts JupyterLab, use:
 
 ```bash
-uv add git+https://github.com/rahuldave/nbinlineai.git --branch codex/agentic-tool-profiles
+uv add "nbinlineai==0.1.20"
 uv run jupyter lab
 ```
 
-This command replaces that project's nbinlineai dependency with the topic source. It needs Node.js for the frontend build. Restart the Jupyter server after changing the installation. After the PR is integrated, use `--branch main` for the same source line. For an editable checkout, select the PR branch after cloning and before the setup commands below.
+Restart the whole Jupyter server after upgrading. Refresh its page and restart notebook kernels before importing updated tools. A prebuilt PyPI install does not need Node.js. For contributors, [Set up from source](#set-up-from-source) uses the main source line instead. The ongoing experimental branch below is separate from this release.
 
 ## Install the ongoing experimental branch in a JupyterLab project
 
