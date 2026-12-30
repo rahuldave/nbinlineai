@@ -14,6 +14,10 @@ IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 MARKER = "__NBINLINEAI_RESULT__:"
 MAX_RESULT_CHARS = 4000
 PREVIEW_STATUS_TIMEOUT = 0.5
+MAX_DISCOVERY_NAMES = 148
+DISCOVERY_BATCH = 20
+DISCOVERY_DEADLINE = 5.0
+MAX_DISCOVERY_RESULT_CHARS = 128_000
 
 
 def _payload_code(operation: str, payload: dict) -> str:
@@ -36,6 +40,8 @@ try:
                     _nb_out[_nb_name] = {{'error': 'Name is not callable'}}
                     continue
                 _nb_sig = _nb_inspect.signature(_nb_obj)
+                if len(_nb_sig.parameters) > 24:
+                    raise ValueError('Tool has too many parameters (limit 24)')
                 _nb_docs = {{}}
                 try:
                     # Optional in a user's kernel. Keep ordinary introspection
@@ -56,11 +62,12 @@ try:
                     _nb_description = _nb_docs.get(_nb_p.name)
                     if not isinstance(_nb_description, str) or not _nb_description.strip():
                         _nb_description = _nb_p.name
-                    _nb_item = {{'type': _nb_type, 'description': _nb_description[:1000]}}
+                    _nb_item = {{'type': _nb_type, 'description': _nb_description[:160]}}
                     if _nb_p.default is not _nb_p.empty:
                         _nb_item['default'] = repr(_nb_p.default)[:100]
                     _nb_params[_nb_p.name] = _nb_item
-                _nb_out[_nb_name] = {{'docstring': (_nb_inspect.getdoc(_nb_obj) or '')[:1000], 'parameters': _nb_params}}
+                _nb_out[_nb_name] = {{'docstring': (_nb_inspect.getdoc(_nb_obj) or '')[:500],
+                                      'parameters': _nb_params, 'identity': id(_nb_obj)}}
                 # Compare objects, never identifier strings: imported aliases
                 # work, while a user function with the same name stays ordinary.
                 import importlib as _nb_importlib
@@ -75,11 +82,29 @@ try:
                         break
             else:
                 _nb_out[_nb_name] = {{'type': type(_nb_obj).__name__, 'repr': repr(_nb_obj)[:2000]}}
-    elif {operation!r} == 'call':
+    elif {operation!r} == 'builtin_available':
+        try:
+            import importlib as _nb_importlib
+            _nb_builtin = _nb_importlib.import_module('nbinlineai.tools')
+            _nb_registered = getattr(_nb_builtin, 'EXECUTION_TOOL_FUNCTIONS', {{}})
+            _nb_out = {{'available': all(callable(_nb_registered.get(_nb_name)) for _nb_name in _nb_payload['names'])}}
+        except ImportError:
+            _nb_out = {{'available': False}}
+        except Exception as _nb_import_exc:
+            _nb_out = {{'error': type(_nb_import_exc).__name__ + ': package check failed'}}
+    elif {operation!r} in ('call', 'call_builtin'):
         _nb_name = _nb_payload['name']
-        _nb_obj = _nb_ns.get(_nb_name)
+        if {operation!r} == 'call_builtin':
+            import importlib as _nb_importlib
+            _nb_builtin = _nb_importlib.import_module('nbinlineai.tools')
+            _nb_obj = getattr(_nb_builtin, 'EXECUTION_TOOL_FUNCTIONS', {{}}).get(_nb_name)
+        else:
+            _nb_obj = _nb_ns.get(_nb_name)
         if not callable(_nb_obj):
             raise TypeError('Registered function is no longer callable')
+        if {operation!r} == 'call' and _nb_payload.get('expected_identity') is not None:
+            if id(_nb_obj) != _nb_payload['expected_identity']:
+                raise ValueError('Registered function changed after inspection')
         _nb_kwargs = _nb_payload['arguments']
         if not isinstance(_nb_kwargs, dict):
             raise TypeError('Tool arguments must be an object')
@@ -195,11 +220,17 @@ class KernelDispatcher:
         return kernel_id, kernel
 
     async def execute(self, kernel_id: str, kernel, operation: str, payload: dict, timeout: float = 20,
-                      *, require_idle: bool = False):
+                      *, require_idle: bool = False, binding: tuple[str, str, object] | None = None):
         lock = self._locks.setdefault(kernel_id, asyncio.Lock())
         if require_idle and not self.preview_ready(kernel_id, kernel):
             raise ValueError("Kernel is busy; refresh the context preview when it is idle")
         async with lock:
+            if binding is not None:
+                session_id, expected_id, expected_kernel = binding
+                current_id, current_kernel = await self.resolve(session_id)
+                if (current_id != expected_id or current_kernel is not expected_kernel
+                        or current_id != kernel_id or current_kernel is not kernel):
+                    raise ValueError("Notebook session changed kernels during the prompt")
             if require_idle and getattr(kernel, "execution_state", None) != "idle":
                 raise ValueError("Kernel is busy; refresh the context preview when it is idle")
             client = kernel.client()
@@ -270,20 +301,80 @@ class KernelDispatcher:
                 finally:
                     client.stop_channels()
 
-    async def inspect(self, kernel_id: str, kernel, variables: list[str], functions: list[str]):
+    async def _inspect_batched(self, kernel_id: str, kernel, variables: list[str], functions: list[str],
+                               *, preview: bool):
         names = list(dict.fromkeys([*variables, *functions]))
+        if len(names) > MAX_DISCOVERY_NAMES:
+            raise ValueError("Too many kernel references")
         if any(not IDENTIFIER.fullmatch(name) for name in names):
             raise HTTPError(400, "Invalid Python name")
-        return await self.execute(kernel_id, kernel, "inspect", {"names": names, "functions": functions})
+        deadline = asyncio.get_running_loop().time() + DISCOVERY_DEADLINE
+        selected = set(functions)
+        result = {}
+        for start in range(0, len(names), DISCOVERY_BATCH):
+            batch = names[start:start + DISCOVERY_BATCH]
+            remaining = deadline - asyncio.get_running_loop().time()
+            if remaining <= 0:
+                raise ValueError("Kernel tool discovery timed out; reduce the tool selection")
+            try:
+                async with asyncio.timeout(remaining):
+                    found = await self.execute(
+                        kernel_id, kernel, "inspect",
+                        {"names": batch, "functions": [name for name in batch if name in selected]},
+                        timeout=remaining, require_idle=preview,
+                    )
+            except TimeoutError as exc:
+                raise ValueError("Kernel tool discovery timed out; reduce the tool selection") from exc
+            if "error" in found:
+                return found
+            result.update(found)
+            if len(json.dumps(result, ensure_ascii=False)) > MAX_DISCOVERY_RESULT_CHARS:
+                raise ValueError("Kernel tool descriptions are too large; reduce the tool selection")
+        return result
+
+    async def inspect(self, kernel_id: str, kernel, variables: list[str], functions: list[str]):
+        return await self._inspect_batched(kernel_id, kernel, variables, functions, preview=False)
 
     async def inspect_preview(self, kernel_id: str, kernel, variables: list[str], functions: list[str]):
-        names = list(dict.fromkeys([*variables, *functions]))
-        if any(not IDENTIFIER.fullmatch(name) for name in names):
-            raise HTTPError(400, "Invalid Python name")
-        return await self.execute(kernel_id, kernel, "inspect", {"names": names, "functions": functions},
-                                  timeout=5, require_idle=True)
+        return await self._inspect_batched(kernel_id, kernel, variables, functions, preview=True)
 
-    async def call(self, session_id: str, kernel_id: str, kernel, allowed: set[str], name: str, arguments):
+    async def builtin_available(self, kernel_id: str, kernel, names: list[str], *, preview: bool):
+        if any(name not in ("run_python", "run_shell") for name in names):
+            raise ValueError("Unknown packaged kernel tool")
+        try:
+            result = await self.execute(kernel_id, kernel, "builtin_available", {"names": names},
+                                        timeout=5, require_idle=preview)
+        except TimeoutError as exc:
+            message = ("Kernel is busy; refresh the context preview when it is idle" if preview else
+                       "Kernel capability check timed out; retry the request")
+            raise ValueError(message) from exc
+        except RuntimeError as exc:
+            raise ValueError("Kernel capability check failed; retry the request") from exc
+        if "error" in result:
+            raise ValueError("Kernel capability check failed; retry the request")
+        if not isinstance(result.get("available"), bool):
+            raise TypeError("Kernel capability check returned an invalid result")
+        return result["available"]
+
+    async def call_builtin(self, session_id: str, kernel_id: str, kernel, name: str, arguments):
+        if name not in ("run_python", "run_shell"):
+            raise ValueError("Unknown packaged kernel tool")
+        current_id, current_kernel = await self.resolve(session_id)
+        if current_id != kernel_id or current_kernel is not kernel:
+            raise ValueError("Notebook session changed kernels during the prompt")
+        if isinstance(arguments, str):
+            arguments = json.loads(arguments)
+        if not isinstance(arguments, dict) or len(json.dumps(arguments)) > 16000:
+            raise ValueError("Tool arguments must be a small JSON object")
+        result = await self.execute(kernel_id, kernel, "call_builtin",
+                                    {"name": name, "arguments": arguments}, timeout=35,
+                                    binding=(session_id, kernel_id, kernel))
+        if "error" in result:
+            raise ValueError(result["error"])
+        return result["text"][:MAX_RESULT_CHARS]
+
+    async def call(self, session_id: str, kernel_id: str, kernel, allowed: set[str], name: str, arguments,
+                   *, expected_identity: int | None = None):
         current_id, current_kernel = await self.resolve(session_id)
         if current_id != kernel_id or current_kernel is not kernel:
             raise ValueError("Notebook session changed kernels during the prompt")
@@ -298,7 +389,10 @@ class KernelDispatcher:
             raise ValueError("Tool arguments must be a small JSON object")
         if any(not isinstance(key, str) or not IDENTIFIER.fullmatch(key) for key in arguments):
             raise ValueError("Tool argument name is invalid")
-        result = await self.execute(kernel_id, kernel, "call", {"name": name, "arguments": arguments}, timeout=30)
+        result = await self.execute(kernel_id, kernel, "call",
+                                    {"name": name, "arguments": arguments,
+                                     "expected_identity": expected_identity}, timeout=30,
+                                    binding=(session_id, kernel_id, kernel))
         if "error" in result:
             raise ValueError(result["error"])
         return result["text"][:MAX_RESULT_CHARS]

@@ -116,7 +116,8 @@ test('a deterministic canvas recording feeds the shared frame decoder and an own
       code('stop', 'stopped=stop_recording(recording.operation_id)'),
       code('stop-check', 'print(stopped.status, recording.status, recording.media, recording.error)'),
       code('frames', 'frames=extract_frames(recording.media,[0.1])'),
-      code('frames-check', "pixels=[image.getpixel((0,0))[:3] for image in frames.result] if frames.result else []\nprint(frames.status, frames.media, pixels, all(abs(actual-expected)<=3 for pixel in pixels for actual,expected in zip(pixel,(51,102,153))), frames.error)"),
+      // VP9 recording is lossy; allow small codec quantization across browsers.
+      code('frames-check', "pixels=[image.getpixel((0,0))[:3] for image in frames.result] if frames.result else []\nprint(frames.status, frames.media, pixels, all(abs(actual-expected)<=12 for pixel in pixels for actual,expected in zip(pixel,(51,102,153))), frames.error)"),
       code('cleanup', "released=release_media(recording.media['media_id'])\nclosed=stop_source(source.result['source_id'])"),
       code('cleanup-check', 'print(released.status, closed.status, released.error, closed.error)')
     ]);

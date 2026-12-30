@@ -30,6 +30,8 @@ from .prompt import (
     run_prompt,
     validate_request,
 )
+from .server_file_tools import availability as server_file_availability
+from .server_file_tools import freeze_scope
 from .subscription_runtime import SubscriptionRuntimeError
 from .subscription_settings import SubscriptionSettings
 
@@ -222,14 +224,34 @@ class StatusHandler(APIHandler):
         })
 
 
+async def _server_file_context(handler, body: dict, kernel_id: str) -> dict:
+    """Freeze an optional local file capability without constraining other tools."""
+    result = {"manager": handler._server_contents_manager, "authorizer": getattr(handler, "authorizer", None),
+              "handler": handler, "scope": None}
+    if body["auto_tools"] == "none":
+        result["unavailable"] = "Server file tools are not enabled"
+        return result
+    reason = server_file_availability(result["manager"], result["authorizer"])
+    if reason:
+        result["unavailable"] = reason
+        return result
+    try:
+        session = await handler.dispatcher.sessions.get_session(session_id=body["session_id"])
+        result["scope"] = freeze_scope(result["manager"], session, kernel_id, body["server_scope"])
+    except (OSError, ValueError, KeyError) as exc:
+        result["unavailable"] = f"Server notebook folder is unavailable: {exc}"
+    return result
+
+
 class PromptHandler(APIHandler):
     def initialize(self, dispatcher, bridge=None, subscription_manager=None, scope_resolver=None,
-                   media_registry=None):
+                   media_registry=None, contents_manager=None):
         self.dispatcher = dispatcher
         self.bridge = bridge if bridge is not None else FrontendBridge()
         self.subscription_manager = subscription_manager
         self.scope_resolver = scope_resolver
         self.media_registry = media_registry
+        self._server_contents_manager = contents_manager
         self._run_task = None
 
     @authenticated
@@ -259,6 +281,7 @@ class PromptHandler(APIHandler):
                     self.dispatcher, self.scope_resolver, body["session_id"],
                 )
             attachment_owner = await _attachment_owner(self, body, kernel_id)
+            server_context = await _server_file_context(self, body, kernel_id)
             run = self.bridge.start(body["session_id"], body["prompt_cell_id"], kernel_id, kernel)
         except (ValueError, TypeError) as exc:
             raise HTTPError(400, str(exc)) from exc
@@ -274,6 +297,8 @@ class PromptHandler(APIHandler):
             if subscription_scope:
                 kwargs.update(subscription_runtime=self.subscription_manager,
                               subscription_scope=subscription_scope)
+            if body["auto_tools"] != "none":
+                kwargs["server_context"] = server_context
             async for event in run_prompt(body, self.dispatcher, kernel_id, kernel, self.bridge, run, **kwargs):
                 if event.get("type") == "context":
                     event = {**event, "run_id": run.run_id}
@@ -310,11 +335,12 @@ class PromptHandler(APIHandler):
 
 class ContextPreviewHandler(APIHandler):
     def initialize(self, dispatcher, subscription_manager=None, scope_resolver=None,
-                   media_registry=None):
+                   media_registry=None, contents_manager=None):
         self.dispatcher = dispatcher
         self.subscription_manager = subscription_manager
         self.scope_resolver = scope_resolver
         self.media_registry = media_registry
+        self._server_contents_manager = contents_manager
 
     @authenticated
     @authorized(action="execute", resource="kernels")
@@ -336,6 +362,7 @@ class ContextPreviewHandler(APIHandler):
                     models = {item['id']: item for item in status['models']}
                     subscription_modalities = models.get(body['model'], {}).get('input_modalities', [])
             attachment_owner = await _attachment_owner(self, body, kernel_id)
+            server_context = await _server_file_context(self, body, kernel_id)
             if not self.dispatcher.preview_ready(kernel_id, kernel):
                 raise HTTPError(409, "Kernel is busy; refresh the context preview when it is idle")
             report = await asyncio.wait_for(
@@ -344,7 +371,8 @@ class ContextPreviewHandler(APIHandler):
                                 subscription_scope=subscription_scope,
                                 media_registry=self.media_registry,
                                 attachment_owner=attachment_owner,
-                                subscription_modalities=subscription_modalities), timeout=7
+                                subscription_modalities=subscription_modalities,
+                                server_context=server_context), timeout=7
             )
             current_id, current_kernel = await self.dispatcher.resolve(body["session_id"])
             if current_id != kernel_id or current_kernel is not kernel:
@@ -904,10 +932,12 @@ def setup_handlers(web_app, *, subscription_manager=None):
          {"subscription_manager": subscription_manager}),
         (url_path_join(base_url, "nbinlineai", "prompt"), PromptHandler,
          {"dispatcher": dispatcher, "bridge": bridge, "subscription_manager": subscription_manager,
-          "scope_resolver": scope_resolver, "media_registry": media_registry}),
+          "scope_resolver": scope_resolver, "media_registry": media_registry,
+          "contents_manager": contents_manager}),
         (url_path_join(base_url, "nbinlineai", "context-preview"), ContextPreviewHandler,
          {"dispatcher": dispatcher, "subscription_manager": subscription_manager,
-          "scope_resolver": scope_resolver, "media_registry": media_registry}),
+          "scope_resolver": scope_resolver, "media_registry": media_registry,
+          "contents_manager": contents_manager}),
         (url_path_join(base_url, "nbinlineai", "action-reply"), ActionReplyHandler,
          {"dispatcher": dispatcher, "bridge": bridge}),
         *media_routes,

@@ -1,8 +1,9 @@
 import { Backend, Availability, defaultProvider } from './providerChoice';
 import { PromptMode } from './promptMode';
 import { ContextMode } from './context';
+import { AutomaticToolDefaults } from './automaticTools';
 
-export interface AIDefaults {
+export interface AIDefaults extends AutomaticToolDefaults {
   backend?: Backend;
   model?: string;
   promptMode?: PromptMode;
@@ -53,6 +54,9 @@ export function snapshotDefaults(existing: AIDefaults, effective: ResolvedAI): A
     promptMode: existing.promptMode || effective.promptMode,
     reasoningEffort: existing.reasoningEffort || effective.reasoningEffort || 'default',
     keepAnswers: existing.keepAnswers ?? true,
-    ...(existing.contextMode ? { contextMode: existing.contextMode } : {})
+    ...(existing.contextMode ? { contextMode: existing.contextMode } : {}),
+    ...(existing.autoTools ? { autoTools: existing.autoTools } : {}),
+    ...(existing.autoMedia !== undefined ? { autoMedia: existing.autoMedia } : {}),
+    ...(existing.serverScope ? { serverScope: existing.serverScope } : {})
   };
 }

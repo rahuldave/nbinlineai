@@ -13,6 +13,8 @@ title: Troubleshooting and limits
 | Server endpoint unavailable / 404 | Try **Retry** in Configure AI. If you just installed or updated, restart the whole server; browser reload alone may leave the server component unloaded. |
 | Provider unavailable / Run disabled | Save that provider's key, or select one already configured. |
 | Name is not defined | Run the Python cell defining the referenced variable or function in this notebook's kernel. |
+| An automatic tool is unavailable | Open **Details → Check context** for its reason. A packaged kernel tool needs nbinlineai in that kernel environment; server file tools need a supported local ContentsManager and contents authorization. |
+| A server file tool cannot find a path | Check **Files: Notebook folder** or **Files: Server root** in the header. These paths are on Jupyter Server, while kernel file tools use the kernel's current working directory. |
 | AI misses your notes | Select the intended question, check its Context mode and cell choices, use **Details → Check context** if you want a fresh estimate, and inspect partial/omitted feedback. Rerun with Keep answer off after editing. |
 | AI misses code output | In 0.1.18 or later, selecting a code cell includes displayed text results, prints/stdout, stderr and errors. Check the cell selection, output truncation and request budget in **Details → Check context**, then rerun the question with Keep answer off. For plot pixels, confirm an image attachment; output tools can inspect additional data. |
 | AI asks questions when you want a direct answer | Choose Compact or Full in the notebook defaults or the cell's Override controls, then run it again. |
@@ -39,13 +41,16 @@ Current size limits are deliberately bounded:
 | Notebook snapshot | Up to 10,000 ordered cells as a transport safety limit. All earlier eligible Markdown/AI questions are scanned for declarations before text selection. |
 | Source at the context boundary | Source may contribute only its ending above or beginning below, labeled partial. AI history pairs are never split. More distant material is omitted. |
 | Current prompt | Up to 16,000 characters before live-value substitution. |
-| Live references | Up to 20 distinct names combined: current-question variables plus all inherited/current tools. |
+| Offered tools | Up to 128 distinct tool schemas after automatic and explicit selections are combined. Provider or character budgets may be lower. |
+| Live references | Up to 20 distinct variables in the current question, separate from tool names. |
+| Server file reads | Up to 16,000 UTF-8 bytes from a file of at most 1 MB; hidden and credential paths are excluded. |
+| Notebook handoff chain | Up to eight queued native execution handoffs. They must be explicitly declared. |
 | Variable representation | Up to 2,000 characters per value. |
 | Displayed code output | Up to 12,000 characters per selected code cell, with a truncation marker; source and outputs also share the request budget. |
 | Function result | Up to 4,000 characters per tool result. |
 | Notebook-tool rounds | Default 5; configurable from 0 to 10 in nbinlineai's JupyterLab settings. One returned group may contain several declared tool calls; internal ChatGPT inference does not count as another notebook-tool round. |
 
-Selected code cells include displayed text outputs with their source, subject to the per-cell output limit and shared context budget. Plot text/data representations are included; image pixels and interactive media need an output tool or an explicitly confirmed image attachment. Generated code remains unexecuted until you choose to run it.
+Selected code cells include displayed text outputs with their source, subject to the per-cell output limit and shared context budget. Plot text/data representations are included; image pixels and interactive media need an output tool or an explicitly confirmed image attachment. `insert_code` creates an unexecuted draft. An explicitly offered [execution handoff](../agent-tools.md#hand-a-turn-to-a-native-notebook-cell) can instead run a cell and schedule a follow-up.
 
 - [Manual](../user-guide.md)
 - [Previous: Saved notebooks and privacy](saving-and-privacy.md)

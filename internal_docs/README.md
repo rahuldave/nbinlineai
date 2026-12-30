@@ -1,5 +1,11 @@
 # Internal documentation index
 
+## Main-based source work, not yet released
+
+The [agent tools spec](agent_tools_spec.md) at `b8653a82` records the pre-work proposal. The [automatic tools and notebook handoffs implementation record](agent_tools_implementation.md) describes the current main-based source checkpoint. It covers Core, Agent, None, optional Media recordings, scoped server files, and the three explicit native handoffs. The selected PR target is `main`, starting from `cb86992`; experimental `ffd3ec6` supplied handoff reference code. The PR review packet records the implementation head and integration checks; no merge or release is claimed here. PyPI remains at 0.1.19.
+
+Read the [developer handoff](developer_handoff.md) for published behavior through 0.1.19, then the new implementation record for this source work. Do not infer the source features from the older experimental handoff or from the published package.
+
 The [published 0.1.19 release](release_0_1_19_review.md) includes Docments parameter descriptions, complete tool source documentation and the worked starter tutorial. Its record gives independent reviews, release CI, audited public hashes, fresh installation and live-site verification.
 
 The [tool Docments handoff](tool_docments_handoff.md) records the main-based
@@ -66,10 +72,11 @@ are included in published 0.1.16; see the [release verification](releasing.md#ve
 ## A new task's reading order
 
 1. [AGENTS.md](../AGENTS.md): constraints, invariants, tools, and verification workflow.
-2. [Developer handoff](developer_handoff.md): current state, source map, testing details, and known limitations.
-3. [Cell/kernel model and context selection](cell_kernel_model_and_context_selection.md) covers the current snapshot, selection, tool discovery, budget, preview and execution boundaries.
-4. [Bundled tools and frontend interface](bundled_tools.md) describes shipped tools, server/browser request-reply, Python/browser comm, limits and lifecycle.
-5. [Release records](releasing.md): tested and published versions, hashes, and deployment results.
+2. [Developer handoff](developer_handoff.md): released state, source map, testing details, and known limitations.
+3. Read [Automatic tools and notebook handoffs](agent_tools_implementation.md) for the current unreleased main-based source checkpoint.
+4. [Cell/kernel model and context selection](cell_kernel_model_and_context_selection.md) covers the released snapshot, selection, tool discovery, budget, preview and execution boundaries.
+5. [Bundled tools and frontend interface](bundled_tools.md) describes released tools and transports, with a pointer to the new source contract.
+6. [Release records](releasing.md): tested and published versions, hashes, and deployment results.
 
 ## Approved experimental design
 
@@ -82,6 +89,8 @@ are included in published 0.1.16; see the [release verification](releasing.md#ve
 These pre-work documents are maintained on `main`; record their approved
 revision when implementing them. They do not add runtime functionality. The
 experiment's implementation handoff belongs on its own branch until promotion.
+The new main-based source checkpoint has its own [implementation record](agent_tools_implementation.md)
+and selected PR target; it does not promote the experimental branch wholesale.
 
 ## Context-selection implementation references
 

@@ -15,12 +15,14 @@ import { EndpointUnavailableError, showConfigureProviders } from './configureAI'
 import { SubscriptionSetupEnvironment } from './subscriptionSetup';
 import { promptMode as normalizePromptMode, promptModeLabel, PromptMode } from './promptMode';
 import { AIDefaults, hasOverride, resolveAI, snapshotDefaults, supportedEffort } from './defaults';
+import { automaticToolProfile, resolveAutomaticTools, serverFileScope } from './automaticTools';
 import { effectiveKeepAnswer, keepsCompletedAnswer } from './keepAnswer';
 import { enqueueNotebookCell } from './executionQueue';
 import { readEventStream, StreamEvent } from './sse';
 import { NotebookActionBridge } from './frontendActions';
 import { ContextReport, completedContextText, contextTooltip, contextWasTrimmed, parseContextReport, runningContextText, runningProgressText } from './contextStatus';
-import { runTrackedStandardCell } from './insertTools';
+import { runTrackedStandardCell, setDirectHandoffHandler } from './insertTools';
+import { ExecutionResult, finishHandoffChain, HandoffOperation, requestExecutionHandoff } from './executionHandoff';
 import { mediaContext } from './browserMediaComm';
 import { BrowserMediaError, BrowserOperationStatus, browserCapabilityFacts, hasBrowserOperation, observedMediaPermissions } from './browserMediaClient';
 import { boundedMediaErrorText } from './browserMediaCapabilities';
@@ -117,6 +119,9 @@ function notebookDefaults(panel: NotebookPanel): AIDefaults {
   const raw = panel.content.model?.getMetadata(metadataKey) as { defaults?: AIDefaults } | undefined;
   return raw?.defaults || {};
 }
+function automaticToolsFor(panel: NotebookPanel) {
+  return resolveAutomaticTools(notebookDefaults(panel), settings?.get('defaultToolProfile').composite);
+}
 function setNotebookDefaults(panel: NotebookPanel, patch: Partial<AIDefaults>): void {
   const model = panel.content.model;
   if (!model) return;
@@ -125,7 +130,11 @@ function setNotebookDefaults(panel: NotebookPanel, patch: Partial<AIDefaults>): 
   for (const key of ['backend', 'model', 'promptMode', 'reasoningEffort'] as (keyof AIDefaults)[]) {
     if (!defaults[key]) delete defaults[key];
   }
+  for (const key of ['autoTools', 'autoMedia', 'serverScope'] as (keyof AIDefaults)[]) {
+    if (defaults[key] === undefined) delete defaults[key];
+  }
   model.setMetadata(metadataKey, { ...raw, defaults });
+  contextControls.get(panel)?.invalidate();
   decorate(panel);
 }
 function maybeSnapshotNotebookDefaults(panel: NotebookPanel): void {
@@ -468,12 +477,16 @@ function configureProviders(tracker: INotebookTracker): Promise<void> {
 function eventText(event: StreamEvent): string {
   return typeof event.text === 'string' ? event.text : '';
 }
-async function executePrompt(panel: NotebookPanel, promptId: string): Promise<boolean> {
+async function executePrompt(panel: NotebookPanel, promptId: string, predecessor?: ExecutionResult, chainId?: string,
+  requireCodeChoice = false): Promise<boolean> {
   if (runs.has(runKey(panel, promptId))) return false;
   const prompt = getCell(panel, promptId);
   const notebook = panel.content.model;
   if (!prompt || !isPrompt(prompt) || !notebook) return false;
-  if (protectedAnswer(panel, prompt)) return true;
+  if (protectedAnswer(panel, prompt)) {
+    if (chainId) { status(panel, promptId, 'skipped', 'Kept answer; no new execution scheduled.'); finishHandoffChain(chainId); return false; }
+    return true;
+  }
   statuses.delete(runKey(panel, promptId));
   const promptText = prompt.sharedModel.getSource().trim();
   if (!promptText) { status(panel, promptId, 'error', 'Write a prompt first.'); return false; }
@@ -516,6 +529,9 @@ async function executePrompt(panel: NotebookPanel, promptId: string): Promise<bo
   const controller = new AbortController();
   const run: RunState = { controller, panel, output, text: '', done: false, context: null, contextTrimmed: false };
   const bridge = new NotebookActionBridge(notebook, promptId, output.id);
+  const handoffReplies = new Map<string, { signature: string; receipt: ReturnType<typeof requestExecutionHandoff> }>();
+  let terminalReceipt: ReturnType<typeof requestExecutionHandoff> | null = null;
+  let terminalConfirmed = false;
   let serverRunId: string | null = null;
   runs.set(runKey(panel, promptId), run);
   status(panel, promptId, 'running', 'Preparing context…');
@@ -531,10 +547,12 @@ async function executePrompt(panel: NotebookPanel, promptId: string): Promise<bo
       body: JSON.stringify({
         prompt: promptText, session_id: sessionId, prompt_cell_id: promptId,
         snapshot_version: 1, notebook_cells: cells, context_mode: notebookContextMode(panel),
+        ...automaticToolsFor(panel),
         backend, model: selectedModel, max_tool_steps: maxToolSteps(), prompt_mode: mode,
         ...commonRequestFields(confirmedCommonInstructions),
         ...(instructions ? { prompt_instructions: instructions } : {}),
-        ...(effort ? { reasoning_effort: effort } : {})
+        ...(effort ? { reasoning_effort: effort } : {}),
+        ...(predecessor ? { predecessor_result: predecessor } : {})
       })
     });
     if (!response.ok) {
@@ -581,8 +599,30 @@ async function executePrompt(panel: NotebookPanel, promptId: string): Promise<bo
             getCell(panel, promptId) !== prompt || getCell(panel, output.id) !== output) {
           throw new Error('The originating notebook, prompt, answer, or kernel changed. Notebook action cancelled.');
         }
+        if (terminalReceipt && !handoffReplies.has(event.request_id)) throw new Error('A tool action followed a terminal handoff.');
+        const isHandoff = ['add_code_cell_and_execute', 'prompt_and_run', 'run_and_prompt'].includes(event.name);
+        const cached = handoffReplies.get(event.request_id);
+        const signature = JSON.stringify([event.name, event.arguments]);
+        if (cached) {
+          if (cached.signature !== signature) throw new Error('Handoff request ID was reused with different arguments.');
+          return;
+        }
         let result;
-        if (['browser_capabilities', 'operation_status', 'cancel_operation', 'save_media', 'release_media'].includes(event.name) ||
+        if (isHandoff) {
+          result = requireCodeChoice && event.name === 'prompt_and_run'
+            ? { ok: false, status: 'failed', error: 'This follow-up question must select a code cell before another question; no execution was scheduled.' }
+            : requestExecutionHandoff({
+              panel, originCellId: promptId, defaultAfterCellId: output.id, chainId,
+              onPrompt: async (id, result, nextChainId, requireSelection) => {
+                const success = await executePrompt(panel, id, result, nextChainId, requireSelection);
+                if (!success && nextChainId) finishHandoffChain(nextChainId);
+                return success;
+              },
+              onStatus: (state, message) => status(panel, promptId, state, message)
+            }, event.name as HandoffOperation, event.arguments as Record<string, unknown>);
+          handoffReplies.set(event.request_id, { signature, receipt: result });
+          if (result.ok) terminalReceipt = result;
+        } else if (['browser_capabilities', 'operation_status', 'cancel_operation', 'save_media', 'release_media'].includes(event.name) ||
             hasBrowserOperation(event.name)) {
           try {
             const args = event.arguments as Record<string, any>;
@@ -648,18 +688,39 @@ async function executePrompt(panel: NotebookPanel, promptId: string): Promise<bo
         if (!reply.ok) throw new Error(`The notebook action reply was rejected (${reply.status}).`);
         const acknowledgement = await reply.json() as { accepted?: boolean };
         if (acknowledgement.accepted !== true) throw new Error('The notebook action reply was not acknowledged.');
-        status(panel, promptId, 'running', runningProgressText(result.ok ? 'Notebook action completed; generating…' : `Notebook action failed: ${result.text}`, run.context));
+        status(panel, promptId, 'running', runningProgressText(result.ok ? 'Notebook action completed; generating…' : `Notebook action failed: ${'error' in result ? result.error : 'text' in result ? result.text : ''}`, run.context));
+      } else if (event.type === 'handoff') {
+        if (!terminalReceipt || event.chain_id !== terminalReceipt.chain_id || event.step_id !== terminalReceipt.step_id) {
+          throw new Error('The server did not confirm this terminal handoff.');
+        }
+        terminalConfirmed = true;
       } else if (event.type === 'tool_start') status(panel, promptId, 'running', runningProgressText(`Running ${String(event.name || 'tool')}…`, run.context));
       else if (event.type === 'tool_result') status(panel, promptId, 'running', runningProgressText(`${String(event.name || 'Tool')} completed; generating…`, run.context));
       else if (event.type === 'error') throw new Error(String(event.message || 'AI request failed.'));
       else if (event.type === 'done') run.done = true;
     });
     if (!run.done) throw new Error('The response ended before completion.');
+    if (terminalReceipt && !terminalConfirmed) throw new Error('The terminal handoff was not confirmed.');
+    if (requireCodeChoice && !terminalReceipt) {
+      refreshOutput(panel, output);
+      setMetadata(output, { status: 'done' });
+      status(panel, promptId, 'skipped', 'No code cell was selected; nothing was executed.');
+      return false;
+    }
+    const scheduledReceipt = Array.from(handoffReplies.values(), item => item.receipt).find(item => item.ok);
+    if (scheduledReceipt && !run.text.trim()) {
+      output.sharedModel.setSource(scheduledReceipt.cell_id
+        ? `Handoff scheduled for cell \`${scheduledReceipt.cell_id}\`.`
+        : 'Notebook handoff scheduled.');
+    }
     refreshOutput(panel, output);
     status(panel, promptId, 'done', completedContextText(run.contextTrimmed),
       run.context ? contextTooltip(run.context, run.contextTrimmed) : undefined);
     return true;
   } catch (error) {
+    for (const item of handoffReplies.values()) {
+      if (item.receipt.ok && item.receipt.chain_id) finishHandoffChain(item.receipt.chain_id);
+    }
     if (controller.signal.aborted) {
       status(panel, promptId, 'cancelled', 'Cancelled');
     } else {
@@ -675,6 +736,7 @@ async function executePrompt(panel: NotebookPanel, promptId: string): Promise<bo
     return false;
   } finally {
     runs.delete(runKey(panel, promptId));
+    if (chainId && !terminalReceipt) finishHandoffChain(chainId);
     decorate(panel);
   }
 }
@@ -845,6 +907,27 @@ function syncNotebookDefaultsRow(panel: NotebookPanel): void {
   if (configured(serverStatus?.providers || null, effective.backend) === false) effort.disabled = true;
   const keep = row.querySelector('[data-nbinlineai-notebook-keep-answers]') as HTMLInputElement;
   keep.checked = defaults.keepAnswers !== false;
+  const tools = row.querySelector('[data-nbinlineai-notebook-tools]') as HTMLSelectElement;
+  const userTools = automaticToolProfile(settings?.get('defaultToolProfile').composite);
+  tools.options[0].textContent = `Tools: User default (${userTools[0].toUpperCase()}${userTools.slice(1)})`;
+  tools.value = defaults.autoTools || '';
+  const grant = row.querySelector('[data-nbinlineai-notebook-tools-grant]') as HTMLElement;
+  const toolGrant = automaticToolsFor(panel);
+  const grants = {
+    core: 'Read notebook cells and server files near this notebook. Selected file contents may be sent to the chosen AI model.',
+    agent: 'Read and edit notebook cells and server files with checks against current contents. Run bounded Python and shell commands with the kernel OS user’s permissions. Commands are not confined to the file scope.',
+    none: 'No automatic tools. Explicit tool declarations remain available.'
+  };
+  grant.textContent = toolGrant.auto_tools === 'core' ? 'Read cells/files' : toolGrant.auto_tools === 'agent' ? 'Edit + run commands' : 'Explicit tools only';
+  tools.title = grants[toolGrant.auto_tools];
+  tools.setAttribute('aria-description', tools.title);
+  grant.title = tools.title;
+  const media = row.querySelector('[data-nbinlineai-notebook-media]') as HTMLInputElement;
+  media.disabled = toolGrant.auto_tools === 'none';
+  media.checked = toolGrant.auto_media;
+  const scope = row.querySelector('[data-nbinlineai-notebook-server-scope]') as HTMLSelectElement;
+  scope.value = serverFileScope(defaults.serverScope);
+  scope.disabled = toolGrant.auto_tools === 'none';
   contextControls.get(panel)?.syncHeader();
 }
 
@@ -864,7 +947,23 @@ function createNotebookDefaultsRow(panel: NotebookPanel): Widget {
   const keepLabel = document.createElement('label'); keepLabel.className = 'nbinlineai-notebook-keep-answers';
   const keep = document.createElement('input'); keep.type = 'checkbox'; keep.dataset.nbinlineaiNotebookKeepAnswers = ''; keep.setAttribute('aria-label', 'Keep completed AI answers in this notebook');
   keepLabel.append(keep, document.createTextNode('Keep AI answers'));
-  row.append(title, provider, model, custom, style, effort, keepLabel);
+  const tools = document.createElement('select'); tools.dataset.nbinlineaiNotebookTools = ''; tools.setAttribute('aria-label', 'Notebook Tools');
+  for (const [value, label] of [['', 'Tools: User default'], ['core', 'Core'], ['agent', 'Agent'], ['none', 'None']]) {
+    const option = document.createElement('option'); option.value = value; option.textContent = label; tools.append(option);
+  }
+  const grant = document.createElement('span'); grant.dataset.nbinlineaiNotebookToolsGrant = '';
+  const mediaLabel = document.createElement('label'); mediaLabel.className = 'nbinlineai-notebook-keep-answers';
+  const media = document.createElement('input'); media.type = 'checkbox'; media.dataset.nbinlineaiNotebookMedia = '';
+  media.setAttribute('aria-label', 'Allow media capture tools for this notebook');
+  media.title = 'Allow AI to request and save camera or microphone recordings. Browser permission and visible controls still apply. Other media tools can be declared explicitly.';
+  mediaLabel.title = media.title; mediaLabel.append(media, document.createTextNode('Media'));
+  const scope = document.createElement('select'); scope.dataset.nbinlineaiNotebookServerScope = '';
+  scope.setAttribute('aria-label', 'Server file scope for notebook tools');
+  scope.title = 'Limit automatic server file reads and edits to the notebook folder, or allow the wider Jupyter server root. Commands in Agent are not confined to this folder.';
+  for (const [value, label] of [['notebook', 'Files: Notebook folder'], ['project', 'Files: Server root']]) {
+    const option = document.createElement('option'); option.value = value; option.textContent = label; scope.append(option);
+  }
+  row.append(title, provider, model, custom, style, effort, keepLabel, tools, grant, mediaLabel, scope);
   provider.addEventListener('change', () => {
     if (provider.value && !isBackend(provider.value)) return;
     setNotebookDefaults(panel, { backend: provider.value as Backend || undefined, model: undefined, reasoningEffort: undefined });
@@ -878,6 +977,9 @@ function createNotebookDefaultsRow(panel: NotebookPanel): Widget {
   style.addEventListener('change', () => setNotebookDefaults(panel, { promptMode: style.value ? normalizePromptMode(style.value) : undefined }));
   effort.addEventListener('change', () => setNotebookDefaults(panel, { reasoningEffort: effort.value || undefined }));
   keep.addEventListener('change', () => setNotebookDefaults(panel, { keepAnswers: keep.checked }));
+  tools.addEventListener('change', () => setNotebookDefaults(panel, { autoTools: tools.value ? automaticToolProfile(tools.value) : undefined }));
+  media.addEventListener('change', () => setNotebookDefaults(panel, { autoMedia: media.checked }));
+  scope.addEventListener('change', () => setNotebookDefaults(panel, { serverScope: serverFileScope(scope.value) }));
   syncNotebookDefaultsRow(panel);
   return widget;
 }
@@ -1085,7 +1187,7 @@ function decorate(panel: NotebookPanel): void {
   for (const key of statuses.keys()) {
     if (!key.startsWith(prefix)) continue;
     const prompt = getCell(panel, key.slice(prefix.length));
-    if (!isPrompt(prompt) || (statuses.get(key)?.state === 'done' && !findOutput(panel, prompt!.id))) statuses.delete(key);
+    if (!prompt || (isPrompt(prompt) && statuses.get(key)?.state === 'done' && !findOutput(panel, prompt.id))) statuses.delete(key);
   }
   syncNotebookDefaultsRow(panel);
   for (const widget of panel.content.widgets) {
@@ -1101,7 +1203,17 @@ function decorate(panel: NotebookPanel): void {
       decorateCodeCopy(widget);
     }
     const cellControls = ensureCellControls(widget.node);
-    if (!meta.isPromptCell) { cellControls.querySelector(':scope > .nbinlineai-controls')?.remove(); continue; }
+    if (!meta.isPromptCell) {
+      cellControls.querySelector(':scope > .nbinlineai-controls')?.remove();
+      const handoff = statuses.get(runKey(panel, cell.id));
+      let label = cellControls.querySelector<HTMLElement>(':scope > [data-nbinlineai-handoff-status]');
+      if (cell.type === 'code' && handoff) {
+        if (!label) { label = document.createElement('span'); label.dataset.nbinlineaiHandoffStatus = ''; cellControls.appendChild(label); }
+        label.dataset.state = handoff.state;
+        label.textContent = handoff.text;
+      } else label?.remove();
+      continue;
+    }
     let controls = (cellControls.querySelector(':scope > .nbinlineai-controls') ||
       widget.node.querySelector(':scope > .nbinlineai-controls')) as HTMLElement | null;
     if (!controls) controls = makeControls(panel, cell.id);
@@ -1179,7 +1291,8 @@ function decorate(panel: NotebookPanel): void {
       ? unavailableMessage(effective.backend, anyApiConfigured) : subscriptionIssue || '';
     label.dataset.state = serverStatusError || availabilityNotice ? 'error' : current?.state || 'idle';
     label.title = serverStatusError || availabilityNotice ? '' : current?.tooltip || '';
-    label.textContent = serverStatusError || (current?.state === 'running' ? current.text : '') || availabilityNotice ||
+    label.textContent = serverStatusError || (current?.state === 'running' || current?.state === 'failed' ||
+      current?.state === 'skipped' || current?.state === 'cancelled' ? current.text : '') || availabilityNotice ||
       (current?.state === 'done' && current.text.includes('context trimmed') ? current.text : '') ||
       (protectedCompleted ? 'Answer kept' : '') || current?.text || (serverStatus ? '' : 'Checking AI providers…');
   }
@@ -1207,7 +1320,9 @@ const executorPlugin: JupyterFrontEndPlugin<INotebookCellExecutor> = {
           return success;
         });
       }
-      return enqueueNotebookCell(options.notebook, () => runTrackedStandardCell(options, panelsByModel.get(options.notebook)));
+      return enqueueNotebookCell(options.notebook, () => runTrackedStandardCell(options, panelsByModel.get(options.notebook)),
+        options.cell.model.type === 'code' ? { cellId: options.cell.model.id, source: options.cell.model.sharedModel.getSource() } : undefined,
+        () => options.onCellExecuted({ cell: options.cell, success: true }));
     }
   })
 };
@@ -1229,6 +1344,15 @@ const plugin: JupyterFrontEndPlugin<void> = {
         .then(response => response.ok ? response.json() : null)
         .then(value => { if (value?.enabled === true) return import('./browserMediaTestFixture'); });
     }
+    setDirectHandoffHandler((panel, sourceCellId, request, chainId) => ({ ...requestExecutionHandoff({
+      panel, originCellId: sourceCellId, chainId,
+      onPrompt: async (id, result, nextChainId, requireSelection) => {
+        const success = await executePrompt(panel, id, result, nextChainId, requireSelection);
+        if (!success && nextChainId) finishHandoffChain(nextChainId);
+        return success;
+      },
+      onStatus: (state, message) => status(panel, sourceCellId, state, message)
+    }, request.operation, request.arguments) }));
     notebookTracker = tracker;
     settingRegistry = registry;
     if (registry) settingsReady = registry.load(plugin.id).then(bindResponseSettings).catch(error => {
@@ -1266,8 +1390,9 @@ const plugin: JupyterFrontEndPlugin<void> = {
         panel.content.modelChanged.connect(bindMediaStatus);
         const context = new NotebookContextControls(panel, (body, signal) => fetchContextPreview(panel, body, signal), () => decorate(panel), targetId => {
           const effective = resolvedFor(panel, targetId ? getCell(panel, targetId) : undefined);
-          return [effective, confirmedCommonInstructions, confirmedInstructions[effective.promptMode], settings?.get('maxToolSteps').composite];
-        });
+          return [effective, confirmedCommonInstructions, confirmedInstructions[effective.promptMode], settings?.get('maxToolSteps').composite,
+            automaticToolsFor(panel)];
+        }, () => automaticToolsFor(panel));
         contextControls.set(panel, context);
         const configureButton = new ToolbarButton({ label: 'Configure AI', tooltip: 'Set up ChatGPT or API keys', onClick: () => { void configureProviders(tracker); } });
         panel.toolbar.addItem('nbinlineai-configure', configureButton);

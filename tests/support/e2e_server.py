@@ -28,6 +28,11 @@ async def fake_complete(
     reasoning_effort: str | None = None,
 ) -> Completion:
     """Echo supplied context, with controlled tool, error, and cancel branches."""
+    from tests.support.agent_examples_provider import maybe_complete
+
+    example = maybe_complete(model, messages, tools)
+    if example is not None:
+        return example
     latest = "".join(
         part.text for part in getattr(messages[-1], "content", []) if isinstance(part, Text)
     )
@@ -45,6 +50,56 @@ async def fake_complete(
     system_text = "".join(
         part.text for part in getattr(messages[0], "content", []) if isinstance(part, Text)
     )
+    if "E2E_AUTO_" in current_user:
+        results = [part for message in messages for part in getattr(message, "content", [])
+                   if isinstance(part, ToolResult)]
+        if results:
+            return Completion(model=model, message=Msg("assistant", [Text(
+                "AUTO_COMPLETE " + transcript[-10000:]
+            )]))
+        if "E2E_AUTO_NONE" in current_user:
+            assert not schema_names
+            return Completion(model=model, message=Msg("assistant", [Text("AUTO_NONE_NO_TOOLS")]))
+        if "E2E_AUTO_EXPLICIT" in current_user:
+            assert schema_names == ["run_python"]
+            return Completion(model=model, message=Msg("assistant", [ToolUse(
+                id="auto-explicit", name="run_python", arguments={"code": "print('EXPLICIT_RESULT', 42)"}
+            )]))
+        core = {"list_cells", "read_cell", "server_list_files", "server_search_files", "server_read_file"}
+        assert core <= set(schema_names), schema_names
+        if "E2E_AUTO_CORE" in current_user:
+            assert {"server_create_file", "server_replace_file", "run_shell", "run_python", "replace_cell"}.isdisjoint(schema_names)
+            plan = [
+                ("server_list_files", {}),
+                ("server_search_files", {"query": "AUTO_FILE_MARKER"}),
+                ("server_read_file", {"path": "fixture.txt"}),
+                ("notebook_reader" if "E2E_AUTO_CORE_ALIAS" in current_user else "read_cell",
+                 {"cell_id": "core-target"}),
+            ]
+        else:
+            assert {"server_create_file", "server_replace_file", "run_python", "run_shell", "replace_cell"} <= set(schema_names)
+            folder = re.search(r"folder=([a-z0-9-]+)", current_user).group(1)
+            cwd = str(Path(os.environ["NBINLINEAI_E2E_SERVER_ROOT"]) / folder)
+            before = "print('AUTO_SCRIPT_RESULT', 41)\n"
+            after = "print('AUTO_SCRIPT_RESULT', 42)\n"
+            digest = hashlib.sha256(after.encode()).hexdigest()
+            plan = [
+                ("server_create_file", {"path": "agent-script.py", "content": before}),
+                ("server_replace_file", {"path": "agent-script.py", "content": after,
+                    "expected_sha256": hashlib.sha256(before.encode()).hexdigest()}),
+                ("replace_cell", {"cell_id": "agent-target", "expected_source": "agent_value = 1",
+                    "new_source": "agent_value = 2"}),
+                ("insert_markdown", {"content": "AUTO_INSERTED_NOTE"}),
+                ("run_python", {"cwd": cwd, "code": "from pathlib import Path; import hashlib, runpy; "
+                    + f"assert hashlib.sha256(Path('agent-script.py').read_bytes()).hexdigest() == {digest!r}; "
+                    + "runpy.run_path('agent-script.py')"}),
+                ("run_shell", {"cwd": cwd, "command": "echo AUTO_SHELL_RESULT"}),
+            ]
+        return Completion(model=model, message=Msg("assistant", [
+            ToolUse(id=f"auto-{i}", name=name, arguments=arguments)
+            for i, (name, arguments) in enumerate(plan)
+        ]))
+
     # Exercise the shipped lesson's natural questions through real notebook tools.
     # Only the model's choice of calls is deterministic; tools still read and
     # mutate the isolated kernel's files and originating live notebook.
@@ -173,6 +228,55 @@ async def fake_complete(
             )]))
         return Completion(model=model, message=Msg("assistant", [Text(
             "CAPTURE_TOOL_DESCRIPTOR " + results[-1].text[:3000]
+        )]))
+    if "E2E_HANDOFF_PROMPT_RUN_NO_CHOICE" in current_user:
+        return Completion(model=model, message=Msg("assistant", [ToolUse(
+            id="handoff-no-choice", name="prompt_and_run",
+            arguments={"prompt": "E2E_HANDOFF_P1_NO_CHOICE Explain this notebook."},
+        )]))
+    if "E2E_HANDOFF_PROMPT_RUN_NESTED" in current_user:
+        return Completion(model=model, message=Msg("assistant", [ToolUse(
+            id="handoff-nested-p0", name="prompt_and_run",
+            arguments={"prompt": "E2E_HANDOFF_P1_NESTED Choose code now."},
+        )]))
+    if "E2E_HANDOFF_P1_NESTED" in current_user:
+        return Completion(model=model, message=Msg("assistant", [ToolUse(
+            id="handoff-nested-p1", name="prompt_and_run",
+            arguments={"prompt": "E2E_HANDOFF_P2_SHOULD_NOT_EXIST"},
+        )]))
+    if "E2E_HANDOFF_P1_NO_CHOICE" in current_user:
+        return Completion(model=model, message=Msg("assistant", [Text("No code was selected.")]))
+    if "E2E_HANDOFF_RUN_PROMPT_EXISTING" in current_user:
+        return Completion(model=model, message=Msg("assistant", [ToolUse(
+            id="handoff-existing-result", name="run_and_prompt",
+            arguments={"cell_id": "target", "prompt": "E2E_HANDOFF_RESULT_PROMPT Explain the existing cell output."},
+        )]))
+    handoff_cases = {
+        "E2E_HANDOFF_ADD": ("add_code_cell_and_execute", {
+            "content": "handoff_value = 41\nprint('HANDOFF_ADD_RESULT', handoff_value)",
+        }),
+        "E2E_HANDOFF_EXISTING": ("add_code_cell_and_execute", {"cell_id": "target"}),
+        "E2E_HANDOFF_RUN_PROMPT": ("run_and_prompt", {
+            "content": "handoff_value = 42\nprint('HANDOFF_RESULT', handoff_value)",
+            "prompt": "E2E_HANDOFF_RESULT_PROMPT Explain the exact prior output.",
+        }),
+        "E2E_HANDOFF_PROMPT_RUN": ("prompt_and_run", {
+            "prompt": "E2E_HANDOFF_P1_SELECT Create and execute one code cell.",
+        }),
+        "E2E_HANDOFF_P1_SELECT": ("add_code_cell_and_execute", {
+            "content": "handoff_value = 43\nprint('HANDOFF_P1_RESULT', handoff_value)",
+        }),
+    }
+    for marker, (name, arguments) in handoff_cases.items():
+        if marker in current_user:
+            if name not in schema_names:
+                return Completion(model=model, message=Msg("assistant", [Text(f"MISSING_HANDOFF_SCHEMA {name}")]))
+            return Completion(model=model, message=Msg("assistant", [ToolUse(
+                id=f"handoff-{marker}", name=name, arguments=arguments,
+            )]))
+    if "E2E_HANDOFF_RESULT_PROMPT" in current_user:
+        return Completion(model=model, message=Msg("assistant", [Text(
+            "HANDOFF_P1_RECEIVED " + system_text[-1200:]
         )]))
     cell_edit_sequences = {
         "E2E_CELL_EDIT_SOURCE": [

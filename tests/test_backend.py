@@ -291,6 +291,13 @@ def test_custom_style_reaches_provider_with_history_and_tool_roundtrip(monkeypat
         return Completion(model, Msg("assistant", [Text("Answer")]))
 
     class Dispatcher:
+        def __init__(self, kernel):
+            self.kernel = kernel
+
+        async def resolve(self, session_id):
+            assert session_id == "session-1"
+            return "kernel-1", self.kernel
+
         async def inspect(self, *_args):
             return {"add": {"parameters": {"n": {"type": "int"}}}}
 
@@ -309,7 +316,8 @@ def test_custom_style_reaches_provider_with_history_and_tool_roundtrip(monkeypat
             "reasoning_effort": "low", "preceding_cells": cells}
 
     async def run():
-        return [event async for event in run_prompt(body, Dispatcher(), "kernel-1", None)]
+        kernel = object()
+        return [event async for event in run_prompt(body, Dispatcher(kernel), "kernel-1", kernel)]
 
     events = asyncio.run(run())
     assert [event["type"] for event in events] == ["context", "tool_start", "tool_result", "context", "text_delta", "done"]
@@ -599,8 +607,13 @@ def test_fastllm_native_payload_keeps_context_for_both_apis():
 ])
 def test_model_cannot_execute_unregistered_or_excess_tool(monkeypatch, call_name, limit, expected):
     class Dispatcher:
-        def __init__(self):
+        def __init__(self, kernel):
             self.calls = 0
+            self.kernel = kernel
+
+        async def resolve(self, session_id):
+            assert session_id == "session-1"
+            return "kernel-1", self.kernel
 
         async def inspect(self, *_args):
             return {"add": {"parameters": {}}}
@@ -609,7 +622,8 @@ def test_model_cannot_execute_unregistered_or_excess_tool(monkeypatch, call_name
             self.calls += 1
             return "called"
 
-    dispatcher = Dispatcher()
+    kernel = object()
+    dispatcher = Dispatcher(kernel)
 
     async def fake_complete(*_args):
         return Completion("test-model", Msg("assistant", [ToolUse(id="c1", name=call_name, arguments={})]))
@@ -618,7 +632,7 @@ def test_model_cannot_execute_unregistered_or_excess_tool(monkeypatch, call_name
 
     async def run():
         with pytest.raises(ValueError, match=expected):
-            async for _ in run_prompt({**_body("Use &`add`"), "max_tool_steps": limit}, dispatcher, "kernel-1", None):
+            async for _ in run_prompt({**_body("Use &`add`"), "max_tool_steps": limit}, dispatcher, "kernel-1", kernel):
                 pass
 
     asyncio.run(run())

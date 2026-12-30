@@ -1,5 +1,9 @@
 # Developer handoff
 
+**Current main-based source checkpoint (unreleased, 2026-12-30).** Automatic Core, Agent, and None tool profiles, optional Media recordings, scoped server file tools, and three explicit native notebook handoffs are implemented in a topic checkout based on `main` `cb86992`. The selected PR target is `main`. The [implementation record](agent_tools_implementation.md) gives the source map, boundaries, checks, and deferred work. It follows the pre-work spec at `b8653a82`; experimental `ffd3ec6` is a handoff reference, not a mainline release.
+
+This source checkpoint has no merged PR or publication record yet. Python, npm, lockfile, Git tag, and PyPI remain at 0.1.19. Read the release entries below for installed behavior. A release requires a separate version bump, reviewed artifacts, publication, and verification.
+
 **0.1.19 published and verified (2026-11-12).** PR #56 merged as `567a558f191321d1d76b4643cf9e26c80132bcb4`, matching independently reviewed `fad6141`. The pushed annotated `v0.1.19` tag identifies that source. Models now receive tool parameter descriptions from Docments comments when source is available. The release packages complete tool docstrings, the generated API reference and the worked starter tutorial.
 
 Both public PyPI downloads match the audited hashes. A fresh public-index Python 3.14 install passed package provenance, dependency consistency and both extension discoveries. Required release PR checks and the complete live-site check passed. The [release record](release_0_1_19_review.md) gives the evidence and limits. Notebook-agent experiments remain outside the release.

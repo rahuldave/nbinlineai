@@ -4,17 +4,25 @@ title: Notebook examples
 
 # Notebook examples
 
-**START HERE:** [Starter tools tutorial](https://rahuldave.com/nbinlineai/notebooks/starter-tools-tutorial.html) shows how to insert the 19 default tool declarations and use selected tools in one notebook. Its questions practice with disposable files, a saved notebook, live unsaved cells, and insertion. Copy the [editable notebook](https://github.com/rahuldave/nbinlineai/blob/main/examples/starter-tools-tutorial.ipynb) before trying its AI questions. The lesson includes five real worked answers and observed-tool tables. Turn off **Keep answer** to try the questions with your connection.
+Start with [automatic tools](#automatic-tools-and-native-handoffs) to read live cells and scoped files with Core, then opt into Agent for edits and commands. No import cell is needed for that automatic set.
 
-Choose a [complete application](#complete-applications) to see how tools fit together, another [walkthrough](#walkthroughs) for a focused lesson, or a [Tool catalog notebook](#tool-catalog-notebooks) for a specific function. The notebooks use disposable inputs and put setup before the calls that depend on it. The [Tool catalog](tools.md) links each function to its exact demonstration cell.
+For the explicit route, the [Starter tools tutorial](https://rahuldave.com/nbinlineai/notebooks/starter-tools-tutorial.html) shows how to insert the 19 starter-group declarations and use selected tools in one notebook. Its questions practice with disposable files, a saved notebook, live unsaved cells, and insertion. Copy the [editable notebook](https://github.com/rahuldave/nbinlineai/blob/main/examples/starter-tools-tutorial.ipynb) before trying its AI questions. The lesson includes five real worked answers and observed-tool tables. Turn off **Keep answer** to try the questions with your connection.
+
+Choose [automatic tools](#automatic-tools-and-native-handoffs) for the new Core/Agent path, a [complete application](#complete-applications) to see how tools fit together, another [walkthrough](#walkthroughs) for a focused lesson, or a [Tool catalog notebook](#tool-catalog-notebooks) for a specific function. The notebooks use disposable inputs and put setup before the calls that depend on it. The [Tool catalog](tools.md) links existing catalog functions to their demonstration cells.
 
 The [application guide](tool-applications.md) explains receipts, real Python values, and staged AI conversations. The [dated notebook audit](example-audit.md) records earlier example runs and their limits.
 
-The catalog accounts for **all 31 notebooks**. It includes five complete applications, thirteen introductory walkthroughs, twelve tool-catalog notebooks, and one supporting data notebook. The 30 walkthrough, application, and tool pages form the gallery; the supporting fixture has its own readable page below. Each page links to its editable `.ipynb` source for download.
+The catalog covers the introductory walkthroughs, five complete applications, tool-catalog notebooks, and a supporting data notebook. The gallery pages and supporting fixture have readable pages below. Each page links to its editable `.ipynb` source for download.
 
 The rendered notebook pages show any outputs and AI answers saved in their source files; opening a page does not run the notebook. An observed-tool table beside a saved answer records actual calls, including the five starter-tutorial questions. **Keep answer** protects saved completed answers; turn it off to request a fresh response. The supporting data fixture has no AI questions.
 
+The three new automatic-tools, tool-groups, and notebook-handoffs lessons include saved deterministic-provider answers and observed tool effects. Their intros explain the fixture and how to repeat a question with your connection.
+
+These three notebooks cover main-based source work that is not in the published 0.1.19 package yet.
+
 Ordinary nbinlineai answers do not automatically save a separate tool transcript, and an answer merely suggesting a call does not establish that it ran. Python-only setup needs no provider. To compare an AI edit with a manual edit, use a second disposable copy of the notebook. The second copy keeps the first edit from changing the cells used in the other route.
+
+The earlier lessons demonstrate explicit declarations. Choose **None** to repeat their recorded tool menus, or keep Core or Agent to add that automatic set. Existing imports and individual `&` references work with each choice.
 
 ## Work through a notebook
 
@@ -27,7 +35,7 @@ A browser-media Python call returns a **mutable receipt immediately**. Its first
 
 An AI tool response is an **initial snapshot**; use `operation_status` in a later question to learn the terminal result. Status lookup itself returns one snapshot and does not wait. [Browser-media foundation](browser-media-foundation.md) explains the receipt and ownership rules.
 
-Run All follows the notebook's ordinary execution order, but a browser receipt does not hold the kernel until permission, recording, or transfer finishes. Run interactive media calls and their dependent inspection cells separately. A generated `insert_code` cell remains editable and unexecuted; review it before choosing to run it yourself. The optional Codex ACP exercise uses a separate Jupyter AI chat and begins with an intentional failing diagnostic for you to repair.
+Run All follows the notebook's ordinary execution order, but a browser receipt does not hold the kernel until permission, recording, or transfer finishes. Run interactive media calls and their dependent inspection cells separately. A generated `insert_code` cell remains editable and unexecuted; review it before choosing to run it yourself. The opt-in handoff tools schedule native cell execution and a separate follow-up. The optional Codex ACP exercise uses a separate Jupyter AI chat and begins with an intentional failing diagnostic for you to repair.
 
 ## Ask after declaring a tool
 
@@ -38,11 +46,47 @@ from nbinlineai.tools import show_doc, tools_markdown
 print(tools_markdown(["show_doc"]))
 ```
 
-Paste the printed reference into an ordinary Markdown cell with **Tools** enabled. A later question can ask, "Use `show_doc` to explain the `encoding` parameter of `Path.read_text` and give one short example." The declaration offers the callable; the question tells the model when to use it. An imported name alone is not offered. Keep the question's total offered tool and variable names within 20. [Variables and tools](manual/variables-and-tools.md) covers inheritance and live values.
+Paste the printed reference into an ordinary Markdown cell with **Tools** enabled. A later question can ask, "Use `show_doc` to explain the `encoding` parameter of `Path.read_text` and give one short example." The declaration offers the callable; the question tells the model when to use it. An imported name alone is not offered. The question can offer up to 128 distinct tools and separately reference 20 live variables, subject to the request budget. [Variables and tools](manual/variables-and-tools.md) covers inheritance and live values.
 
-`insert_tools(["show_doc"])` can insert an editable declaration below its Python call. It returns an asynchronous receipt and does not call a model; inspect the receipt later and save the notebook to keep the new note. The [live variables notebook](https://rahuldave.com/nbinlineai/notebooks/live-variables-and-tools.html) demonstrates this optional helper.
+## Automatic tools and native handoffs
 
-For the full starter group, run `insert_tool_catalog()` in a code cell and inspect its receipt in a later cell. The inserted Markdown note offers 19 tools to questions below it while **Tools** stays on. In the starter lesson, a later AI question calls `insert_markdown` to create a summary note and `insert_code` to add a draft. Review the note and code, run the draft yourself if it is sound, and save the notebook. In your own notebook, you can add a following AI question about an inserted note; the new question takes a fresh snapshot when it runs.
+These notebooks contain saved answers from a deterministic provider fixture. Their recorded tool effects and code outputs came from an isolated JupyterLab run with a real Python kernel. They do not show how an external model would plan the work.
+
+Make a copy and configure your connection to repeat a question. Turn off **Keep answer** for that question. For a clean walkthrough, also remove saved answers, observed-call notes, and cells inserted by the recorded run. The [automatic tools guide](agent-tools.md) explains grants, file scope, and the execution queue.
+
+| Notebook | Tools shown | What you can make/do |
+| --- | --- | --- |
+| [Automatic tools](https://rahuldave.com/nbinlineai/notebooks/automatic-tools.html) ([editable source](https://github.com/rahuldave/nbinlineai/blob/main/examples/automatic-tools.ipynb)) | Core: `list_cells`, `read_cell`, `server_list_files`, `server_read_file`, `server_search_files`. Agent: `server_create_file`, `server_replace_file`, `insert_markdown`, `run_python`, `run_shell`. | Read unexecuted cell source and a scoped note, then create and check a small script before running it. Adapt the sequence to review a configuration file or test a disposable analysis script after confirming the kernel sees the same file. |
+| [Tool groups](https://rahuldave.com/nbinlineai/notebooks/tool-groups.html) ([editable source](https://github.com/rahuldave/nbinlineai/blob/main/examples/tool-groups.ipynb)) | Python setup helpers `tool_catalog` and `insert_tool_catalog`; an individual `insert_tools` alternative; AI calls `inspect_python`, `run_python`, custom `add_margin` and the `inspect_live_cell` alias. | Build a small tool menu for each question under None. Reuse the pattern to expose only the inspection, calculation, or custom function a particular task needs. |
+| [Notebook execution handoffs](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html) ([editable source](https://github.com/rahuldave/nbinlineai/blob/main/examples/notebook-execution-handoffs.ipynb)) | Explicit `add_code_cell_and_execute`, `run_and_prompt`, and `prompt_and_run` through AI questions and direct Python calls. | Queue visible code and a separate question when the next step needs the live kernel. Adapt the sequence to run a checked calculation before asking for an explanation of its actual output. |
+
+### Automatic tools walkthrough
+
+Download the [editable notebook](https://github.com/rahuldave/nbinlineai/blob/main/examples/automatic-tools.ipynb) and [raw `lesson_note.txt` fixture](https://raw.githubusercontent.com/rahuldave/nbinlineai/main/examples/lesson_note.txt). Upload both into the same JupyterLab folder and keep the text file's name. The file is a small invented note for the Core questions.
+
+Start with the [unexecuted values cell](https://rahuldave.com/nbinlineai/notebooks/automatic-tools.html#auto-values). The [first AI question](https://rahuldave.com/nbinlineai/notebooks/automatic-tools.html#auto-core-cells) uses Core to list cells and read that source. Its saved answer describes the list `[3, 5, 8]`; the Python cell remains unexecuted, so reading source does not create a kernel variable. Running the code cell yourself is a different action.
+
+Core [lists and reads the fixture](https://rahuldave.com/nbinlineai/notebooks/automatic-tools.html#auto-core-files), then [searches for its literal phrase](https://rahuldave.com/nbinlineai/notebooks/automatic-tools.html#auto-core-search). The search can also match this notebook because its source contains that phrase. Read the returned paths and truncation flag; search does not change either file. These server tools read within the selected notebook folder, which can differ from the kernel working directory.
+
+Switch to Agent at the [grant step](https://rahuldave.com/nbinlineai/notebooks/automatic-tools.html#auto-agent-guide). The next questions [create a script](https://rahuldave.com/nbinlineai/notebooks/automatic-tools.html#auto-agent-create), [replace it against its observed SHA-256](https://rahuldave.com/nbinlineai/notebooks/automatic-tools.html#auto-agent-check), [verify the same file from the kernel and run it](https://rahuldave.com/nbinlineai/notebooks/automatic-tools.html#auto-agent-run), then [show the shell working directory](https://rahuldave.com/nbinlineai/notebooks/automatic-tools.html#auto-agent-shell). The saved run prints a sum of 16 and a mean of 16/3. A stale hash prevents replacement, and a matching filename alone does not prove that the server and kernel see the same bytes. Agent subprocesses use the kernel user's OS permissions, beyond the server file scope.
+
+For a manual comparison, open the notebook folder in JupyterLab Files. Open `lesson_note.txt` in the text editor and use Find for `disposable server folder`. In a second disposable folder, create and rename a text file to `agent_lesson.py`, then open the AI-created file in Files after each step to compare its actual initial and revised text. Copy that text into your manual file, then edit and save it yourself. Keep that manual copy separate from the AI walkthrough. Manual Files edits do not supply the `expected_sha256` check used by `server_replace_file`.
+
+### Tool groups walkthrough
+
+The [setup Python cell](https://rahuldave.com/nbinlineai/notebooks/tool-groups.html#groups-imports) imports functions into the kernel and prints available groups. Importing does not offer the whole catalog to the model. With automatic Tools set to None, [`insert_tool_catalog(group="inspect")`](https://rahuldave.com/nbinlineai/notebooks/tool-groups.html#groups-inspect-insert) inserts an editable Markdown declaration note. The [later receipt cell](https://rahuldave.com/nbinlineai/notebooks/tool-groups.html#groups-inspect-receipt) reports that insertion. Only then does the [AI inspection question](https://rahuldave.com/nbinlineai/notebooks/tool-groups.html#groups-inspect-question) call `inspect_python` for `run_python` documentation; it does not execute that function.
+
+The next Python helper [inserts the execution group](https://rahuldave.com/nbinlineai/notebooks/tool-groups.html#groups-execution-insert). The [AI subprocess question](https://rahuldave.com/nbinlineai/notebooks/tool-groups.html#groups-execution-question) calls `run_python` and reports 42 with its exit status. In the last stage, a [Python code cell](https://rahuldave.com/nbinlineai/notebooks/tool-groups.html#groups-custom-code) defines `add_margin` and aliases a live-cell reader. The [Markdown declarations](https://rahuldave.com/nbinlineai/notebooks/tool-groups.html#groups-custom-tools) offer those two names, and the [AI question](https://rahuldave.com/nbinlineai/notebooks/tool-groups.html#groups-custom-question) gets 13 from 10 + 3 and reads the definition cell. Edit a declaration note or turn off its **Tools** checkbox to narrow a later question's menu.
+
+For another individual function, `insert_tools(["show_doc"])` inserts a declaration below its Python call. The helper returns a receipt and does not call a model; inspect it later and save to keep the note. The [live variables notebook](https://rahuldave.com/nbinlineai/notebooks/live-variables-and-tools.html) shows that route. The [starter tutorial](https://rahuldave.com/nbinlineai/notebooks/starter-tools-tutorial.html) inserts its full 19-tool group. Its AI questions later add a Markdown summary and an unexecuted code draft with `insert_markdown` and `insert_code`.
+
+### Notebook handoffs walkthrough
+
+The [setup cell](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html#handoff-setup) imports the three handoffs and defines `scores = [2, 4, 6]` in the live kernel. The [declaration note](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html#handoff-declarations) offers the functions to AI questions; the same imports also let later Python code cells call them directly. A handoff receipt says that work was requested or scheduled. Read the resulting code output and any child answer to confirm completion.
+
+The [AI add-and-execute question](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html#handoff-add-prompt) creates one ordinary code cell, whose native run prints the mean 4.0. It adds no second AI question. The [run-and-prompt question](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html#handoff-run-prompt) executes the [identified existing cell](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html#handoff-existing-code), which prints `mean=4.0`, then passes that actual bounded result to a separate AI question. The [prompt-and-run question](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html#handoff-prompt-run) first creates a child AI question. That child chooses a code cell to print the maximum, 6; without that explicit choice, no code runs.
+
+The direct Python route starts with [one add-and-execute request](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html#handoff-direct-request). Its immediate receipt can say `requested`; the [later inspection cell](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html#handoff-direct-inspect) reports `scheduled` after the caller finishes. The inserted code cell's actual output confirms that the helper ran. [Direct run-and-prompt](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html#handoff-direct-run-request) prints the sum 12 in native code before its child answer explains the output; its [inspection cell](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html#handoff-direct-run-inspect) reports only scheduling. [Direct prompt-and-run](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html#handoff-direct-prompt-request) creates a child question, which selects code to print 6; again, the [receipt inspection](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html#handoff-direct-prompt-inspect) is not the code result. Use this pattern when a later AI answer must depend on an actual, visible kernel run rather than a suggested snippet.
 
 ## Complete applications
 
@@ -60,7 +104,7 @@ The presenter kit embeds separate camera and screen assets; it does not mix them
 
 ## Walkthroughs
 
-These notebooks develop a task across several cells. The tools column names the functions actually called or offered in each notebook; custom functions and setup helpers are labeled. The application ideas are ways to adapt the demonstrated steps, not extra actions the notebook performs for you.
+These earlier notebooks develop a task across several cells. The tools column names functions called or offered; custom functions and setup helpers are labeled. The application ideas are ways to adapt the demonstrated steps, not extra actions the notebook performs for you.
 
 Start with the [starter tools tutorial](https://rahuldave.com/nbinlineai/notebooks/starter-tools-tutorial.html) if you want one route through the default catalog before choosing a specialized notebook.
 

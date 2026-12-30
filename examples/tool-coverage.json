@@ -2109,7 +2109,7 @@
   },
   "attach_media": {
     "notebook": "browser-media-attachment.ipynb",
-    "section": "attach_media — confirm the image for this question",
+    "section": "attach_media \u2014 confirm the image for this question",
     "cell_id": "attachment-call",
     "execution": "receipt-frontend",
     "platform_note": "Requires an open JupyterLab notebook, bound Python kernel, a supported still-image reference, and visible user confirmation. Confirmation attaches the image; a separate Run sends it to the selected model.",
@@ -2167,5 +2167,83 @@
       "inspect_python",
       "show_doc"
     ]
+  },
+  "add_code_cell_and_execute": {
+    "notebook": "notebook-execution-handoffs.ipynb",
+    "section": "add_code_cell_and_execute",
+    "cell_id": "handoff-direct-request",
+    "execution": "receipt-frontend",
+    "platform_note": "Requires the JupyterLab frontend and an active bound Python kernel. The receipt acknowledges scheduling; inspect native successor cells for completion.",
+    "verification": {
+      "unit": "tests/test_execution_handoff.py",
+      "browser": "tests/e2e/execution-handoff.spec.ts",
+      "worked_capture": "tests/e2e/agent-examples.spec.ts"
+    },
+    "checkpoint_evidence": "Deterministic-provider worked run in isolated JupyterLab with real tool effects, inspected scheduling receipts, native cell outputs, and completed child answers where applicable. This is not a live-model reasoning trial.",
+    "receipt_inspect_cell": "handoff-direct-inspect",
+    "receipt_variable": "receipt",
+    "expected_behavior": "Schedule exactly one owned successor after the caller finishes; do not block the active kernel shell or replay uncertain actions.",
+    "normal_example": {
+      "notebook": "notebook-execution-handoffs.ipynb",
+      "cell_id": "handoff-direct-request",
+      "mode": "python"
+    },
+    "ai_example": {
+      "notebook": "notebook-execution-handoffs.ipynb",
+      "cell_id": "handoff-add-prompt"
+    },
+    "receipt_kind": "execution_handoff"
+  },
+  "run_and_prompt": {
+    "notebook": "notebook-execution-handoffs.ipynb",
+    "section": "run_and_prompt",
+    "cell_id": "handoff-direct-run-request",
+    "execution": "receipt-frontend",
+    "platform_note": "Requires the JupyterLab frontend and an active bound Python kernel. The receipt acknowledges scheduling; inspect native successor cells for completion.",
+    "verification": {
+      "unit": "tests/test_execution_handoff.py",
+      "browser": "tests/e2e/execution-handoff.spec.ts",
+      "worked_capture": "tests/e2e/agent-examples.spec.ts"
+    },
+    "checkpoint_evidence": "Deterministic-provider worked run in isolated JupyterLab with real tool effects, inspected scheduling receipts, native cell outputs, and completed child answers where applicable. This is not a live-model reasoning trial.",
+    "receipt_inspect_cell": "handoff-direct-run-inspect",
+    "receipt_variable": "run_receipt",
+    "expected_behavior": "Schedule exactly one owned successor after the caller finishes; do not block the active kernel shell or replay uncertain actions.",
+    "normal_example": {
+      "notebook": "notebook-execution-handoffs.ipynb",
+      "cell_id": "handoff-direct-run-request",
+      "mode": "python"
+    },
+    "ai_example": {
+      "notebook": "notebook-execution-handoffs.ipynb",
+      "cell_id": "handoff-run-prompt"
+    },
+    "receipt_kind": "execution_handoff"
+  },
+  "prompt_and_run": {
+    "notebook": "notebook-execution-handoffs.ipynb",
+    "section": "prompt_and_run",
+    "cell_id": "handoff-direct-prompt-request",
+    "execution": "receipt-frontend",
+    "platform_note": "Requires the JupyterLab frontend and an active bound Python kernel. The receipt acknowledges scheduling; inspect native successor cells for completion.",
+    "verification": {
+      "unit": "tests/test_execution_handoff.py",
+      "browser": "tests/e2e/execution-handoff.spec.ts",
+      "worked_capture": "tests/e2e/agent-examples.spec.ts"
+    },
+    "checkpoint_evidence": "Deterministic-provider worked run in isolated JupyterLab with real tool effects, inspected scheduling receipts, native cell outputs, and completed child answers where applicable. This is not a live-model reasoning trial.",
+    "receipt_inspect_cell": "handoff-direct-prompt-inspect",
+    "receipt_variable": "prompt_receipt",
+    "expected_behavior": "Schedule exactly one owned successor after the caller finishes; do not block the active kernel shell or replay uncertain actions.",
+    "normal_example": {
+      "notebook": "notebook-execution-handoffs.ipynb",
+      "cell_id": "handoff-direct-prompt-request",
+      "mode": "python"
+    },
+    "ai_example": {
+      "notebook": "notebook-execution-handoffs.ipynb",
+      "cell_id": "handoff-prompt-run"
+    },
+    "receipt_kind": "execution_handoff"
   }
 }

@@ -40,6 +40,11 @@ test('first AI use snapshots effective book defaults and preserves header choice
   assert.equal(snapshotDefaults({ reasoningEffort: 'high' }, { ...effective, model: 'claude-sonnet-5' }).reasoningEffort, 'high');
   assert.equal(snapshotDefaults({ keepAnswers: false }, { ...effective, model: 'claude-sonnet-5' }).keepAnswers, false);
   assert.equal(snapshotDefaults({ contextMode: 'full-notebook' }, { ...effective, model: 'claude-sonnet-5' }).contextMode, 'full-notebook');
+  const toolChoices = snapshotDefaults({ autoTools: 'agent', autoMedia: true, serverScope: 'project' },
+    { ...effective, model: 'claude-sonnet-5' });
+  assert.equal(toolChoices.autoTools, 'agent');
+  assert.equal(toolChoices.autoMedia, true);
+  assert.equal(toolChoices.serverScope, 'project');
 });
 
 test('explicit Model default cancels an inherited notebook effort', () => {

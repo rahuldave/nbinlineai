@@ -10,7 +10,7 @@ Start with the [user guide](user-guide.md) for a first question, the [Tool catal
 
 ### Where are the controls for an individual AI question?
 
-A cell's Context and Tools controls sit above its own content. An AI question also has **Run AI**, **Cancel**, **Keep answer**, and **Override** above its question text. An answer has Context but no Tools switch. The **AI defaults** and **Context** rows at the top set notebook-wide choices; Override changes only that question.
+A cell's Context and explicit-declaration Tools controls sit above its own content. An AI question also has **Run AI**, **Cancel**, **Keep answer**, and **Override** above its question text. An answer has Context but no Tools switch. The **AI defaults**, **Context**, and automatic **Tools** rows at the top set notebook-wide choices; Override changes only that question.
 
 The question being inspected is labeled **`Current question · always included`**. Its own text is always sent.
 
@@ -174,7 +174,7 @@ Cell selection and character-budget trimming apply to both source and output; **
 
 Run `from nbinlineai.tools import *`, then `catalog_receipt = insert_tool_catalog(group="code")` in a Python cell. It inserts editable ``&`tool_name` `` declarations immediately below the calling cell. Inspect the receipt in a later cell and save the notebook. Choose another group from `tool_catalog()` or omit the argument for the 19-tool starter group.
 
-Use `insert_tools([...])` for individual functions. Enabled declarations and live-variable references share the 20-name limit. [The catalog](tools.md#choose-and-declare-tools) explains selection and imports.
+Use `insert_tools([...])` for individual functions. Automatic and explicit names share a 128-tool ceiling; the current question separately allows 20 live variable names. [The catalog](tools.md#choose-and-declare-tools) explains selection and imports.
 
 ### Are the starter suggestions separate prompt types? Do they run immediately?
 
@@ -380,7 +380,7 @@ Your ChatGPT account allowance has limits and may use additional credits. If usa
 
 ### Does ChatGPT file access confine my notebook or Python tools?
 
-No. **Notebook tools only** means the ChatGPT connection uses the tools you explicitly offer in the notebook; its built-in file, shell, and browser actions are disabled. Offered Python tools still run with the kernel user's usual permissions and working directory. That setting does not restrict what your Python functions can do. See [tools and permissions](manual/variables-and-tools.md).
+No. **Notebook tools only** means the ChatGPT connection uses the notebook's automatic profile and explicit declarations; its own built-in file, shell, and browser actions are disabled. Core server file tools honor the selected server scope. Agent subprocesses and explicit Python tools run with the kernel user's usual permissions and working directory. See [automatic tools and permissions](agent-tools.md).
 
 ### Is a ChatGPT sign-in shared across notebooks?
 
@@ -434,6 +434,14 @@ Restart the **whole Jupyter server**, then refresh the browser. Restarting only 
 
 ## Tools and examples
 
+### Which tools are available in a new notebook?
+
+**Core** is the user default. It offers `list_cells`, `read_cell`, and bounded server file list, search, and read tools without a setup cell. The notebook header's **Tools** choice can switch to **Agent** for live ordinary-cell edits, checked server file writes, and bounded subprocess commands, or **None** for explicit declarations only. **Media** separately adds camera and microphone recording when Core or Agent is selected. **Details → Check context** lists final names and unavailable reasons. See [automatic tools](agent-tools.md).
+
+### Does Agent run code in my live notebook kernel?
+
+Its automatic `run_python` and `run_shell` tools start fresh subprocesses on the kernel machine with the kernel user's OS permissions. They do not share live notebook variables or obey the server file scope. The opt-in `add_code_cell_and_execute`, `prompt_and_run`, and `run_and_prompt` handoffs can schedule native notebook execution and a separate follow-up, but you must import and explicitly declare them or use the `handoffs` group. `insert_code` only creates an unexecuted draft. See [handoffs](agent-tools.md#hand-a-turn-to-a-native-notebook-cell).
+
 ### Can I put all my tool references in an ordinary Markdown cell?
 
 Yes. Import the functions into the kernel, then put their `&` references in an ordinary Markdown note above your AI questions. Every question below inherits them. Earlier AI questions can declare tools too, even without running.
@@ -454,23 +462,31 @@ Save normally. A deliberate rerun creates another note; simply reopening the not
 
 ### How do I stop offering an inherited tool?
 
-Uncheck Tools on every applicable cell that declares it, or remove/move those declarations below the question. The choice is per declaration cell; another enabled declaration of the same name still offers it. Changes apply on the next AI run; an already-running request keeps its snapshot. Deleting or renaming the Python function alone leaves a missing declaration, which causes an error rather than silently dropping the tool.
+For an explicitly declared tool, uncheck Tools on every applicable cell that declares it, or remove/move those declarations below the question. Another enabled declaration of the same name still offers it. To remove an automatically offered tool, change the notebook header from **Agent** to **Core** or **None**. Changes apply on the next AI run; an already-running request keeps its snapshot. Deleting or renaming an explicitly declared Python function leaves a missing declaration, which causes an error.
 
 ### Why can't the file tools see my latest edit?
 
-`list_notebooks`, `find_notebook_cells`, `read_notebook_cell`, `search_notebooks`, and `notebook_outline` inspect **saved `.ipynb` files**. `search_files` and other source tools also read saved files. Save your edits first, and check the path relative to the selected kernel's current working directory, which may differ from the notebook folder. To read the open notebook including unsaved changes, offer `list_cells`, `read_cell`, or `find_cells` instead. Selected context also uses the current frontend source, including below-question source when the mode selects it.
+`list_notebooks`, `find_notebook_cells`, `read_notebook_cell`, `search_notebooks`, and `notebook_outline` inspect **saved `.ipynb` files**. `search_files` and other kernel source tools also read saved files relative to the selected kernel's current working directory. Automatic `server_*` tools use the Jupyter server's selected **Files** scope instead. These machines or folders may differ.
+
+To read the open notebook including unsaved changes, use Core's `list_cells` or `read_cell`, or explicitly offer `find_cells`. Selected context also uses current frontend source when its mode includes it.
 
 ### Does listing all tools give the AI access to every function in the package?
 
-No. `tool_catalog()` lists the available groups and names. `tools_markdown()` produces declarations for you to copy, defaulting to the 19-tool starter group. A listed function becomes available to the AI only when you import it into the kernel and put its `&` reference in an eligible cell with Tools enabled. Select a small group or explicit names, with at most 20 distinct tool and variable references combined in one request. The [Tool catalog](tools.md) includes browser and media groups as well as Python, file, and notebook tools.
+No. `tool_catalog()` lists groups and names without offering them. `tools_markdown()` produces declarations to copy, defaulting to the 19-tool starter group. A catalog function outside the automatic profile becomes available when you import it and place its `&` reference in an eligible cell with Tools enabled. The notebook's Core or Agent profile offers only its named tools without imports.
+
+Up to 128 distinct tool schemas can be offered, with a separate 20-variable limit and shared character budget. See [automatic tools](agent-tools.md) and the [Tool catalog](tools.md).
 
 ### How do I choose a tool group without offering every tool?
 
-Run `tool_catalog()` to list group names without any `&` declarations. `tools_markdown(group="code")` prints removable references for one group. `insert_tools(group="code")` asks the frontend to insert that note below its calling code cell. The default group is `starter` with 19 tools. You can pass explicit `names=[...]` to select a smaller set; that list takes precedence over `group`. Up to 20 distinct tool and variable names are allowed in one request.
+Run `tool_catalog()` to list group names without any `&` declarations. `tools_markdown(group="code")` prints removable references for one group. `insert_tools(group="code")` asks the frontend to insert that note below its calling code cell. The default group is `starter` with 19 tools. `handoffs` is an opt-in group for queued native execution; import its functions first.
+
+An explicit `names=[...]` list takes precedence over `group`. Up to 128 distinct tool schemas are allowed, subject to the request budget.
 
 ### Can a tool search my source project or run a command?
 
-Yes, if you import and declare it. `search_files` and `search_notebooks` search saved files starting from a path on the **selected kernel machine**. Relative paths start at the kernel's current working directory, not necessarily the notebook folder; a directory is a search location, not a sandbox. `run_python` runs a fresh interpreter process without access to live notebook variables, and `run_shell` runs a shell subprocess. Both use the kernel user's real permissions, are not sandboxed, and have a 1 to 20 second timeout. `trace_function` instead calls a live function and can repeat its effects.
+Yes. Core offers scoped server file reads without an import. Agent adds checked server file writes and `run_python` and `run_shell` automatically, along with live ordinary-cell edits. Existing `search_files` and `search_notebooks` remain explicit kernel tools. Their relative paths start at that kernel's current working directory, which may differ from the notebook folder.
+
+`run_python` uses a fresh interpreter without live notebook variables; `run_shell` uses a subprocess. Both use the kernel user's real permissions, not a filesystem sandbox, and have a 1 to 20 second timeout. `trace_function` instead calls a live function and can repeat its effects.
 
 ### Can the AI read cells below my question now?
 
@@ -484,7 +500,7 @@ Yes. Full notebook, 10 above + below and Custom can select below-question source
 
 ### Can I ask the AI to call `insert_markdown`?
 
-Yes. First run this import in an ordinary code cell:
+Yes. Agent offers `insert_markdown` automatically. With Core or None, first run this import in an ordinary code cell:
 
 ```python
 from nbinlineai.tools import insert_markdown

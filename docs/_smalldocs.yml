@@ -24,6 +24,8 @@ website:
         href: user-guide.md
       - text: Tool catalog
         href: tools.md
+      - text: Automatic tools
+        href: agent-tools.md
       - text: Tool API
         href: tool-api.md
       - text: Notebook examples

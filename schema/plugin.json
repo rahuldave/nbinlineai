@@ -44,6 +44,13 @@
       "maximum": 10,
       "default": 5
     },
+    "defaultToolProfile": {
+      "type": "string",
+      "title": "Default notebook tools",
+      "description": "Core can read notebook cells and files near the notebook, and selected contents may be sent to the chosen AI model. Agent also lets AI edit notebook cells and server files, and run bounded Python or shell commands with the kernel user's OS permissions. Commands are not limited to the selected file scope. None offers only tools you explicitly declare. Media is separately enabled per notebook.",
+      "enum": ["core", "agent", "none"],
+      "default": "core"
+    },
     "promptMode": {
       "type": "string",
       "title": "Response style",

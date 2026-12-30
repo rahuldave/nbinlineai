@@ -34,7 +34,7 @@ export function parseContextReport(event: Record<string, unknown>): ContextRepor
   if (includedCells === null || submittedCells === null || omittedCells === null || partialCells === null ||
       contextChars === null || budgetChars === null || budgetChars === 0 || toolSchemaChars === null ||
       includedCells > submittedCells || partialCells > includedCells ||
-      !Array.isArray(tools) || tools.length > 20 || tools.some(tool => typeof tool !== 'string' || !tool || tool.length > 200) ||
+      !Array.isArray(tools) || tools.length > 128 || tools.some(tool => typeof tool !== 'string' || !tool || tool.length > 200) ||
       typeof event.source_truncated !== 'boolean' || typeof event.history_truncated !== 'boolean') return null;
   return {
     includedCells, submittedCells, omittedCells, partialCells, contextChars, budgetChars,

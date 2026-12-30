@@ -8,7 +8,9 @@ title: User guide
 
 nbinlineai puts AI questions and answers beside your code in a JupyterLab notebook. Ask about selected notebook text, refer to a live Python value, or offer a function for the AI to call. Questions and answers stay as editable Markdown cells, so you can read, correct, and share the conversation with your work.
 
-**START HERE:** Open the [starter tools tutorial](https://rahuldave.com/nbinlineai/notebooks/starter-tools-tutorial.html) to insert the 19 default tool declarations and use selected tools. Copy its [editable notebook](https://github.com/rahuldave/nbinlineai/blob/main/examples/starter-tools-tutorial.ipynb), run its setup, and try the AI questions with your connection. The five questions include real saved answers and tool tables; follow the fresh-run instructions to repeat them. You will inspect disposable files, a saved notebook, and live unsaved cells, then review an inserted Markdown note and code draft.
+For a new notebook, the **Core** tools are already available. The starter tutorial teaches the separate, explicit `&` route. Start with [automatic tools](https://rahuldave.com/nbinlineai/notebooks/automatic-tools.html) for Core and Agent, [tool groups](https://rahuldave.com/nbinlineai/notebooks/tool-groups.html) for None and explicit declarations, or [notebook handoffs](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html) for queued native execution. These three examples include saved deterministic-provider answers with real tool and kernel effects.
+
+For explicit declarations, open the [starter tools tutorial](https://rahuldave.com/nbinlineai/notebooks/starter-tools-tutorial.html) to insert the 19 starter-group declarations and use selected tools. Copy its [editable notebook](https://github.com/rahuldave/nbinlineai/blob/main/examples/starter-tools-tutorial.ipynb), run its setup, and try the AI questions with your connection. The five questions include real saved answers and tool tables; follow the fresh-run instructions to repeat them. You will inspect disposable files, a saved notebook, and live unsaved cells, then review an inserted Markdown note and code draft.
 
 ## Start with one question
 
@@ -27,12 +29,16 @@ Choose what the AI can read or do:
 | --- | --- |
 | Read code or notes | Choose notebook **Context**. Default starts with eligible cells above the question. Preview the selection in **Details**. |
 | Read a live Python value | Put a reference such as ``$`score` `` in the current question, after running the code that defines it. |
-| Call a function | Import or define the function in Python, then declare it with a reference such as ``&`show_doc` `` in the question or an earlier Markdown note with **Tools** enabled. |
+| Read live cells or scoped server files | Use the default **Core** tool choice. Check **Details** to see available tools and file scope. |
+| Edit or run bounded commands | Select **Agent** in the notebook's Tools choice. Commands use the kernel user's OS permissions. |
+| Call another function | Import or define it in Python, then declare it with a reference such as ``&`show_doc` `` in the question or an earlier Markdown note with **Tools** enabled. |
 | See an image | Use `attach_media` and confirm the exact image for that question, then run the question with an image-capable model. A displayed plot alone is not sent. |
 
 Context describes notebook text; a live value describes the kernel now. They can differ if you edited code without rerunning it. Tool declarations remain available even when the note declaring them is excluded from text context. Read [Context](manual/context-selection.md) and [Live values and tools](manual/variables-and-tools.md) when these distinctions matter.
 
-The [Tool catalog](tools.md) gives each tool a normal-use example and an AI example. Most tools can be called directly in Python. To change the open notebook with `insert_code`, offer it to an AI question and ask for the insertion. Review the new code cell before you run it. The [complete notebook catalog](examples.md) links readable pages and editable sources.
+Use the [automatic tools guide](agent-tools.md) to choose Core, Agent, None, optional Media, and the server file scope. Explicit declarations still work with every choice. The **Tools** checkbox on a Markdown cell controls only declarations from that cell.
+
+The [Tool catalog](tools.md) gives each bundled tool a normal-use example and an AI example. Most tools can be called directly in Python. With Agent, the model can insert a draft using `insert_code`; review the new code cell before you run it. The opt-in [execution handoffs](agent-tools.md#hand-a-turn-to-a-native-notebook-cell) can run a visible code cell; `run_and_prompt` also schedules a follow-up question with its result. The [complete notebook catalog](examples.md) links readable pages and editable sources.
 
 To see several tools work together, start with the [five complete application notebooks](examples.md#complete-applications). The [application guide](tool-applications.md) explains how captures become Python values and how a staged AI conversation creates a presentation or report. The [notebook audit](example-audit.md) describes the audited notebooks' saved outcomes and limitations.
 

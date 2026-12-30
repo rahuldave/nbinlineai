@@ -111,6 +111,15 @@ test('preview revision changes for source, settings, mode, target and kernel', (
   const base = contextRevisionKey(cells, 'prompt', 'default', 'session', 'kernel', { style: 'compact' });
   assert.notEqual(base, contextRevisionKey([{ ...cells[0], source: 'x = 2' }, cells[1]], 'prompt', 'default', 'session', 'kernel', { style: 'compact' }));
   assert.notEqual(base, contextRevisionKey(cells, 'prompt', 'default', 'session', 'kernel', { style: 'full' }));
+  const coreTools = { style: 'compact', tools: { auto_tools: 'core', auto_media: false, server_scope: 'notebook' } };
+  const coreRevision = contextRevisionKey(cells, 'prompt', 'default', 'session', 'kernel', coreTools);
+  for (const tools of [
+    { auto_tools: 'agent', auto_media: false, server_scope: 'notebook' },
+    { auto_tools: 'core', auto_media: true, server_scope: 'notebook' },
+    { auto_tools: 'core', auto_media: false, server_scope: 'project' }
+  ]) {
+    assert.notEqual(coreRevision, contextRevisionKey(cells, 'prompt', 'default', 'session', 'kernel', { style: 'compact', tools }));
+  }
   assert.notEqual(base, contextRevisionKey(cells, 'prompt', 'all-above', 'session', 'kernel', { style: 'compact' }));
   assert.notEqual(base, contextRevisionKey(cells, 'a', 'default', 'session', 'kernel', { style: 'compact' }));
   assert.notEqual(base, contextRevisionKey(cells, 'prompt', 'default', 'session', 'restarted', { style: 'compact' }));

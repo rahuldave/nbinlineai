@@ -13,11 +13,14 @@ Import public tools and setup helpers from `nbinlineai.tools`. The reference
 groups each function under the module that defines it. The source links open
 that module on GitHub. The reference also includes two existing utilities,
 `fetch_url_markdown` and `normalize_capture_action`. Use the catalog to identify
-the 96 functions that nbinlineai registers as model tools.
+the Python functions that nbinlineai registers as model tools. The five
+`server_*` tools are server-native schemas, so they are described in the
+[automatic tools guide](agent-tools.md#choose-the-server-file-scope) rather than
+as Python imports.
 
 | Module | Functions |
 | --- | --- |
-| [Tool setup and core tools](https://rahuldave.com/nbinlineai/api/tools.html) | Catalog groups, declarations, live cells, saved notebook reads, kernel names and URL notes. |
+| [Tool setup and core tools](https://rahuldave.com/nbinlineai/api/tools.html) | Catalog groups, declarations, live cells, saved notebook reads, kernel names, URL notes, and opt-in queued execution handoffs. |
 | [Files and callable documentation](https://rahuldave.com/nbinlineai/api/fastcore_tools.html) | Saved files, checked text edits and live callable documentation. |
 | [Live notebook editing](https://rahuldave.com/nbinlineai/api/notebook_tools.html) | Search and edit cells in the open notebook. |
 | [Saved search and documents](https://rahuldave.com/nbinlineai/api/source_tools.html) | Saved notebook and file search, static Python documentation, document sections and checked edits. |
@@ -34,6 +37,11 @@ the 96 functions that nbinlineai registers as model tools.
 Browser functions return a Python receipt before the browser finishes. Inspect
 the same receipt in a later cell. AI calls receive a fixed status snapshot.
 See [browser receipts](browser-media-foundation.md) for the follow-up steps.
+
+The handoffs `add_code_cell_and_execute`, `prompt_and_run`, and `run_and_prompt`
+return a mutable `ExecutionHandoffReceipt` from a direct Python call. They end
+an AI tool turn and schedule a successor after the caller finishes when offered
+explicitly. They are not part of automatic Agent. See [native notebook handoffs](agent-tools.md#hand-a-turn-to-a-native-notebook-cell).
 
 For model tools, the function docstring supplies the description. Docments parameter
 comments supply argument descriptions when Fastcore can read the function's

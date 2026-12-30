@@ -44,6 +44,13 @@ def snapshot(attachment=None, *, prior=False):
 
 
 class NoKernelReferences:
+    def __init__(self, kernel):
+        self.kernel = kernel
+
+    async def resolve(self, session_id):
+        assert session_id == 'session'
+        return 'kernel', self.kernel
+
     async def inspect_preview(self, *_):
         raise AssertionError('No kernel references are declared')
 
@@ -78,7 +85,9 @@ def test_saved_image_preview_and_actual_round_reread_exact_current_question(tmp_
         granted = registry.confirm_attachment(owner, reference, 'question', 'auto', operation.id)
         confirmation = {key: value for key, value in granted.items() if key != 'display'}
         body = snapshot(confirmation, prior=True)
-        report = await preview_context(body, NoKernelReferences(), 'kernel', object(),
+        kernel = object()
+        dispatcher = NoKernelReferences(kernel)
+        report = await preview_context(body, dispatcher, 'kernel', kernel,
                                        media_registry=registry, attachment_owner=owner)
         assert 0 < report['round_wire_chars'] <= 64_000
         assert registry.reserved_save_bytes == 0
@@ -95,16 +104,16 @@ def test_saved_image_preview_and_actual_round_reread_exact_current_question(tmp_
             return Completion(model, Msg('assistant', [Text('Green square')]), finish_reason='stop')
 
         monkeypatch.setattr(providers, 'complete', fake_complete)
-        events = [event async for event in run_prompt(body, NoKernelReferences(), 'kernel', object(),
+        events = [event async for event in run_prompt(body, dispatcher, 'kernel', kernel,
                                                        media_registry=registry, attachment_owner=owner)]
         assert sent and events[-1]['type'] == 'done'
         assert registry.reserved_save_bytes == 0
         path.write_bytes(data + b'changed')
         with pytest.raises(MediaError, match='hash'):
-            await preview_context(body, NoKernelReferences(), 'kernel', object(),
+            await preview_context(body, dispatcher, 'kernel', kernel,
                                   media_registry=registry, attachment_owner=owner)
         with pytest.raises(MediaError, match='hash'):
-            _ = [event async for event in run_prompt(body, NoKernelReferences(), 'kernel', object(),
+            _ = [event async for event in run_prompt(body, dispatcher, 'kernel', kernel,
                                                      media_registry=registry, attachment_owner=owner)]
         assert len(sent) == 1
 
@@ -118,7 +127,8 @@ def test_prior_question_image_never_attaches_to_current_question():
                 raise AssertionError('Earlier question attachment was read')
 
         body = snapshot(prior=True)
-        report = await preview_context(body, NoKernelReferences(), 'kernel', object(),
+        kernel = object()
+        report = await preview_context(body, NoKernelReferences(kernel), 'kernel', kernel,
                                        media_registry=RefuseRead(), attachment_owner=object())
         assert report['context_budget_chars'] == 64_000
 
@@ -150,7 +160,8 @@ def test_cancelled_stream_releases_prepared_image_reservation(tmp_path, monkeypa
             return stream()
 
         monkeypatch.setattr(providers, 'complete', fake_complete)
-        events = run_prompt(body, NoKernelReferences(), 'kernel', object(),
+        kernel = object()
+        events = run_prompt(body, NoKernelReferences(kernel), 'kernel', kernel,
                             media_registry=registry, attachment_owner=browser)
         assert (await anext(events))['type'] == 'context'
         assert (await anext(events))['type'] == 'text_delta'
