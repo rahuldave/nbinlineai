@@ -63,8 +63,10 @@ Once `start_share` completes with a `source_id`, call `capture_screen(source_id=
 
 ## Saving, limits, and notebook execution
 
-`save_to=None` keeps a still or short clip in managed memory. `save_to="auto"` creates a unique file in `media/` beside the notebook; an explicit destination is relative to the Jupyter server root and cannot overwrite an existing file. A finished still is a Pillow image in Python; a short in-memory recording is a `MediaClip`. The browser reports the actual recording MIME type and extension. Stills default to a longest side of 1280 pixels and are bounded by 4096 pixels per side and 16 megapixels. Saved recordings allow up to 300 seconds and 50 MiB; in-memory recordings allow up to 60 seconds and 16 MiB.
+`save_to=None` keeps a still or short clip in managed memory. `save_to="auto"` creates a unique file in `assets/` beside the notebook; an explicit destination is relative to the Jupyter server root and cannot overwrite an existing file. A finished still is a Pillow image in Python; a short in-memory recording is a `MediaClip`. The browser reports the actual recording MIME type and extension. Stills default to a longest side of 1280 pixels and are bounded by 4096 pixels per side and 16 megapixels. Saved recordings allow up to 300 seconds and 50 MiB; in-memory recordings allow up to 60 seconds and 16 MiB.
 
 Only one recorder can run for a notebook at a time. See [browser media receipts](browser-media-foundation.md) for safe paths and releasing managed bytes.
 
 **Run interactive calls one step at a time.** Run All can advance from a call to a dependent cell while the browser is still asking for permission, recording, or waiting for the share chooser. The notebook therefore separates calls, inspections, and short AI status questions. It has no automatic next AI turn when you grant permission. Camera and microphone access on another device usually requires an HTTPS Jupyter origin; screen capture and display audio support vary by browser and device. If a capability is unavailable, the receipt reports it rather than silently selecting another source.
+
+The `assets/` automatic-save default is a source update after 0.1.20. Existing `media/` files are preserved. See [Notebook folders](notebook-folders.md) for folder discovery, creation and returned link paths.

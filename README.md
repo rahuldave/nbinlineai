@@ -58,4 +58,6 @@ Questions, answers, and notebook overrides are saved in the `.ipynb` file. API k
 
 [Documentation](https://rahuldave.com/nbinlineai/) | [FAQ](https://rahuldave.com/nbinlineai/faq.html) | [Development](https://rahuldave.com/nbinlineai/development.html) | [Report an issue](https://github.com/rahuldave/nbinlineai/issues)
 
+This source update adds model choices without a fixed name allowlist, effective-tool instructions for each question, and [notebook folders](docs/notebook-folders.md) for assets and data. These additions are not in PyPI 0.1.20. See the [explained folder walkthrough](examples/notebook-folders.ipynb) when running from source.
+
 Licensed under GPL-3.0-only.

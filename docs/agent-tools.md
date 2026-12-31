@@ -4,7 +4,7 @@ title: Automatic tools and notebook handoffs
 
 # Automatic tools and notebook handoffs
 
-**Version:** Automatic tool profiles and native notebook handoffs require nbinlineai **0.1.20** or later. Upgrade the Jupyter server installation and any separate kernel installation, then restart those processes before trying the examples.
+**Version:** Automatic tool profiles and native notebook handoffs require nbinlineai **0.1.20** or later. The folder tools in the table below are part of the source update after 0.1.20; published 0.1.20 does not include them. Upgrade the Jupyter server installation and any separate kernel installation, then restart those processes before trying the examples.
 
 An AI question can use a small set of tools without a setup cell. The notebook's **Tools** choice controls that automatic set. You can still offer your own Python functions or individual bundled tools with ``&`name` `` in the question or an earlier Markdown note.
 
@@ -14,11 +14,11 @@ The notebook header offers `Tools: User default (Core)`, **Core**, **Agent**, an
 
 | Choice | Automatically offered | What it allows |
 | --- | --- | --- |
-| **Core** | `list_cells`, `read_cell`, `server_list_files`, `server_search_files`, `server_read_file` | Read live cells and bounded text from files in the selected server scope. |
-| **Agent** | Core, live ordinary-cell editing, `server_create_file`, `server_replace_file`, `run_python`, `run_shell` | Edit the open notebook and scoped server files; run bounded subprocess commands with the kernel user's OS permissions. |
+| **Core** | `list_cells`, `read_cell`, `server_folder_info`, `server_list_files`, `server_search_files`, `server_read_file` | Read live cells and bounded text from files in the selected server scope. |
+| **Agent** | Core, live ordinary-cell editing, `server_ensure_directory`, `server_create_file`, `server_replace_file`, `run_python`, `run_shell` | Edit the open notebook and scoped server files; run bounded subprocess commands with the kernel user's OS permissions. |
 | **None** | No automatic tools | Use only functions you explicitly declare with `&`. |
 
-The separate **Media** checkbox adds `record_camera` and `record_microphone` when Core or Agent is selected. It starts off. Browser permission and visible controls still apply, and a capture is not an image attachment. **None** also turns off automatic Media. See [browser capture](browser-media-capture.md) and [image attachment](browser-media-attachment.md).
+The separate **Media** checkbox adds `record_camera` and `record_microphone` when Core or Agent is selected. It starts off. Recording can save files by default, so Core with Media also permits those saves. Browser permission and visible controls still apply, and a capture is not an image attachment. **None** also turns off automatic Media. See [browser capture](browser-media-capture.md) and [image attachment](browser-media-attachment.md).
 
 Core file reads can send selected file content to your chosen AI connection as bounded tool results. Review the scope before asking a question about files. Agent grants editing and command execution together. Its `run_python` and `run_shell` tools start fresh processes on the kernel machine; they do not execute code in the live notebook namespace.
 
@@ -26,14 +26,22 @@ Those commands use the kernel user's OS permissions, which are wider than the se
 
 Open **Details → Check context** to see the final available tool names and reasons a tool is unavailable. Checking does not call the AI provider, run a tool, or change files. A missing bundled package in a separate kernel environment can make packaged kernel tools unavailable; server file tools can still work. Install nbinlineai in that kernel environment if you want its kernel tools. See [setup](manual/setup.md).
 
+## What the model is told
+
+Each question includes a fixed explanation of its effective tools. The explanation follows the final tool list, including explicit additions and unavailable tools. It describes the server file scope separately from kernel permissions. The same explanation appears in the request used for context preview and execution, before optional notebook text is budgeted.
+
+Selecting Core does not erase earlier explicit write declarations. None turns off automatic tools but retains enabled explicit declarations. An unfamiliar custom function is not assumed to be read-only. User response instructions and the Learning style remain separate from tool permissions.
+
 ## Choose the server file scope
 
 **Files: Notebook folder** is the default. Server file paths are relative to the originating notebook's directory. **Files: Server root** widens them to the Jupyter server's authorized root for that notebook. The scope is fixed for each AI run; renaming the notebook or changing its session or kernel makes the old scope invalid.
 
-These five tools use the Jupyter server's local ContentsManager, not the kernel's working directory:
+These tools use the Jupyter server's local ContentsManager, not the kernel's working directory:
 
 | Tool | Arguments | Result or condition |
 | --- | --- | --- |
+| `server_folder_info` | None | Report the notebook directory and sibling assets/data folder status without creating them. |
+| `server_ensure_directory` | `path` | Create a scoped directory, or report that it already exists; Agent only by default. |
 | `server_list_files` | `path` (optional) | List bounded visible entries below the selected scope. |
 | `server_search_files` | `query`, `path` (optional) | Search bounded visible text below the selected scope. |
 | `server_read_file` | `path` | Read bounded UTF-8 text, with the full-file SHA-256 and truncation reported. |
@@ -44,11 +52,17 @@ File tools exclude hidden and credential paths, reject binary and large files, a
 
 Server file tools may read a saved `.ipynb` file but cannot create or replace one. Use the live cell tools to change the open notebook. Custom or remote ContentsManagers and custom authorizers make server file tools unavailable when the same scope and permission checks cannot be enforced.
 
-Configured ContentsManager save hooks make `server_create_file` and `server_replace_file` unavailable. Their atomic writes cannot preserve those hooks. The read tools remain available.
+Configured ContentsManager save hooks make server file writes unavailable, including folder creation. Their atomic writes cannot preserve those hooks. The read tools remain available.
 
 These initial server file tools require descriptor-safe local filesystem operations on POSIX systems. On other platforms, Core can still offer live-cell reads, and Agent can offer its other supported tools. The preview lists unavailable file tools with a reason.
 
 The existing `search_files`, `view_file`, `create_file`, and other kernel file tools keep their own path rules. Their relative paths start at the kernel's current working directory. A server file and a kernel file with the same relative name need not be the same file. Check that both machines see the same file before running a command against a file the server tool changed.
+
+## Use assets and data beside the notebook
+
+The source update adds shared `assets/` and `data/` conventions beside the notebook. Core can inspect their location and status; Agent can create directories explicitly. New automatic media saves use `assets/`. Existing `media/` files and links are preserved. These additions are not in published 0.1.20; use the [source setup](development.md#set-up-from-source) until the next release.
+
+See [Notebook folders](notebook-folders.md) for paths, permissions, runnable questions and the distinction between server files and kernel files.
 
 ## Add explicit tools
 

@@ -1,5 +1,7 @@
 # Developer handoff
 
+**Source update after 0.1.20.** The [account and workspace record](account_workspace_implementation.md) describes runtime model choices without a fixed name allowlist, effective capability prompts, shared assets/data folder tools and notebook-relative media links. It targets main through a reviewed topic PR. PyPI remains 0.1.20.
+
 **0.1.20 published and verified (2026-12-30).** Release PR #59 merged as `ba8a771d5c95ff7c6e8b17c6f2b045be145ac5b0`, matching reviewed `424b3bed`. The pushed annotated `v0.1.20` tag points to that source. It packages the Core, Agent and None profiles, optional Media recordings, scoped server files, and three explicit native notebook handoffs integrated by PR #58. The [release record](release_0_1_20_review.md) gives the source and artifact reviews, CI, public hashes, fresh installation, UI and live-site checks.
 
 Python, npm, the uv lock and PyPI agree on 0.1.20. The 33 gallery notebooks and supporting data notebook are retained. Saved answers keep their historical evidence; four authored teaching cells now require 0.1.20. The [implementation record](agent_tools_implementation.md) preserves contracts and earlier checks. The experimental branch remains separate, and phase 1b capture composites and phase 2 delegation remain deferred. Port 8888 was untouched.

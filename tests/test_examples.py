@@ -17,6 +17,7 @@ from PIL import Image as PILImage
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = [
+    "notebook-folders.ipynb",
     "automatic-tools.ipynb",
     "tool-groups.ipynb",
     "notebook-execution-handoffs.ipynb",

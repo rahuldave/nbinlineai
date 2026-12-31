@@ -33,3 +33,13 @@ Run interactive cells one at a time, including when you otherwise use Run All. S
 The [Tool catalog](https://rahuldave.com/nbinlineai/tools.html) links every public function to a precise notebook cell. The [examples guide](https://rahuldave.com/nbinlineai/examples.html) explains the walkthroughs and the tool-catalog notebooks. Each notebook uses disposable inputs. Run a live AI question with your configured connection; direct Python setup does not require one.
 
 The optional [Codex ACP exercise](https://rahuldave.com/nbinlineai/notebooks/codex-acp-worked-example.html) uses a separate Jupyter AI chat. Its failing diagnostic is intentional, and generated code drafts remain unexecuted for your review. Jupyter AI's Codex sign-in and nbinlineai's model connection are separate.
+
+## Notebook folder walkthrough
+
+The [notebook folder lesson](https://rahuldave.com/nbinlineai/notebooks/notebook-folders.html) ([editable source](https://github.com/rahuldave/nbinlineai/blob/main/examples/notebook-folders.ipynb)) covers the source update after 0.1.20. Start with Core to inspect shared assets/data locations. Switch to Agent to create directories, repeat the request to check idempotence, and save a small CSV. Return to Core to verify its contents and hash.
+
+Each step explains its setup, expected result and comparison with the file browser. The Python cell computes from literal disposable CSV text without assuming that the kernel sees the server filesystem. Later notes explain media receipt paths and subscription model choices. New questions are runnable exercises; explanatory notes are not fabricated model answers.
+
+The saved answers come from actual server API runs with a real bound kernel and a deterministic model fixture. The browser test is written to repeat these questions and check the resulting files. Browser UI acceptance remains pending.
+
+The [folder guide](https://rahuldave.com/nbinlineai/notebook-folders.html) explains permissions, shared directories, media saves and server versus kernel paths. Existing media lessons retain their recorded filenames, including older `media/` links. New `save_to="auto"` operations use `assets/`.

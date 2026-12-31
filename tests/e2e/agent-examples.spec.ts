@@ -232,9 +232,9 @@ function direct(book: any, requestId: string, inspectId: string, name: string,
   request.metadata.nbinlineaiWorkedDirectCalls = [{ name, cellId: requestId, completed: true }];
 }
 async function open(page: Page, request: APIRequestContext, headers: Record<string, string>,
-                    name: string): Promise<string> {
+                    name: string, targetFolder = folder): Promise<string> {
   const book = JSON.parse(readFileSync(resolve('examples/' + name + '.ipynb'), 'utf8'));
-  const authoredPrefix = name === 'automatic-tools' ? 'auto-' :
+  const authoredPrefix = name === 'notebook-folders' ? 'folders-' : name === 'automatic-tools' ? 'auto-' :
     name === 'tool-groups' ? 'groups-' : 'handoff-';
   book.cells = book.cells.filter((item: any) =>
     typeof item.id === 'string' && item.id.startsWith(authoredPrefix) &&
@@ -253,7 +253,7 @@ async function open(page: Page, request: APIRequestContext, headers: Record<stri
   book.metadata.nbinlineai.defaults ??= {};
   book.metadata.nbinlineai.defaults.backend = 'openai_api';
   book.metadata.nbinlineai.defaults.keepAnswers = true;
-  const path = folder + '/' + name + '.ipynb';
+  const path = targetFolder + '/' + name + '.ipynb';
   const uploaded = await request.put('/api/contents/' + path, { headers,
     data: { type: 'notebook', format: 'json', content: book } });
   expect(uploaded.ok(), await uploaded.text()).toBeTruthy();
@@ -394,4 +394,50 @@ test('capture the three exact public lessons with live effects', async ({ page, 
   await flush();
   writeFileSync(resolve(out!, 'observed-requests.json'),
     JSON.stringify(Object.fromEntries(captured), null, 1) + '\n');
+});
+
+
+test('folder lesson inspects without writes, creates idempotently, then verifies data with Core', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const lessonFolder = 'folder-examples-' + Date.now();
+  await request.get('/lab');
+  const xsrf = (await request.storageState()).cookies.find(item => item.name === '_xsrf')?.value;
+  expect(xsrf).toBeTruthy();
+  const headers = { 'X-XSRFToken': xsrf! };
+  const key = await request.post('/nbinlineai/settings/keys', { headers,
+    data: { backend: 'openai_api', key: 'e2e-no-network-openai' } });
+  expect(key.ok(), await key.text()).toBeTruthy();
+  const directory = await request.put('/api/contents/' + lessonFolder, { headers,
+    data: { type: 'directory' } });
+  expect(directory.ok(), await directory.text()).toBeTruthy();
+  watch(page);
+  const path = await open(page, request, headers, 'notebook-folders', lessonFolder);
+  const ids = ['folders-core-info', 'folders-agent-ensure', 'folders-agent-repeat',
+    'folders-agent-data', 'folders-core-data'];
+  await runQuestion(page, request, path, ids[0]);
+  for (const name of ['assets', 'data']) {
+    const missing = await request.get('/api/contents/' + lessonFolder + '/' + name);
+    expect(missing.status()).toBe(404);
+  }
+  expect(calls(ids[0]).map(call => call.name)).toEqual(['server_folder_info']);
+  await panel(page).locator('[data-nbinlineai-notebook-tools]').selectOption('agent');
+  for (const id of ids.slice(1, 4)) await runQuestion(page, request, path, id);
+  for (const id of ids.slice(1, 3)) {
+    expect(calls(id).map(call => call.name)).toEqual(['server_ensure_directory', 'server_ensure_directory']);
+  }
+  expect(await content(request, lessonFolder + '/data/folder-lesson.csv')).toBe('value\n2\n4\n6\n');
+  await panel(page).locator('[data-nbinlineai-notebook-tools]').selectOption('core');
+  await runQuestion(page, request, path, ids[4]);
+  expect(calls(ids[4]).map(call => call.name)).toEqual(['server_read_file']);
+  await runCode(page, request, path, 'folders-csv-python');
+  const book = await sync(page, request, path);
+  expect(outputs(cell(book, 'folders-csv-python'))).toContain('12 4.0');
+  if (out) {
+    for (const id of ids) trace(book, id);
+    const original = JSON.parse(readFileSync(resolve('examples/notebook-folders.ipynb'), 'utf8'));
+    book.metadata.nbinlineai.defaults = original.metadata.nbinlineai.defaults;
+    mkdirSync(resolve(out), { recursive: true });
+    writeFileSync(resolve(out, 'notebook-folders.ipynb'), JSON.stringify(book, null, 1) + '\n');
+  }
+  await flush();
 });
