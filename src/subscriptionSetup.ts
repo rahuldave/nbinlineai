@@ -69,6 +69,11 @@ export function subscriptionModelChoice(status: SubscriptionStatus, saved: strin
     status.models.find(model => model.is_default)?.id || status.models[0]?.id || '';
 }
 
+/** A model or account change drops only an unsaved picker effort. */
+export function subscriptionEffortChoice(saved: string, previous: string, selectionChanged: boolean): string {
+  return selectionChanged ? saved : previous || saved;
+}
+
 function signInUrl(value: string): string {
   const parsed = new URL(value);
   if (parsed.protocol !== 'https:') throw new Error('ChatGPT returned an invalid sign-in link. Retry.');
@@ -157,7 +162,7 @@ export class SubscriptionSetup {
     this.refreshButton.addEventListener('click', () => { void this.refresh(); });
     this.refreshUsage.addEventListener('click', () => { void this.refreshUsageInfo(); });
     this.scope.addEventListener('change', () => { void this.changeScope(); });
-    this.model.addEventListener('change', () => this.renderEfforts());
+    this.model.addEventListener('change', () => this.renderEfforts(true));
     this.use.addEventListener('click', () => this.useForNotebook());
   }
 
@@ -253,7 +258,7 @@ export class SubscriptionSetup {
         this.model.appendChild(unavailable);
       }
       this.model.value = chosen;
-      this.renderEfforts();
+      this.renderEfforts(accountChanged || chosen !== previousModel);
     }
     const signedIn = status?.state === 'connected' || status?.state === 'limited';
     const canSignIn = status?.state === 'signed_out' || status?.state === 'expired' || status?.state === 'error';
@@ -274,12 +279,12 @@ export class SubscriptionSetup {
     this.use.disabled = this.busy || !signedIn || !status?.configured || !chosenModel || !effortAvailable || !this.env.sessionId();
   }
 
-  private renderEfforts(): void {
+  private renderEfforts(selectionChanged = false): void {
     const model = this.status?.models?.find(item => item.id === this.model.value);
     const saved = this.env.notebookChoice();
     const savedEffort = saved.backend === SUBSCRIPTION_BACKEND && saved.reasoningEffort !== 'default'
       ? saved.reasoningEffort || '' : '';
-    const previousEffort = this.effort.options.length ? this.effort.value : savedEffort;
+    const previousEffort = subscriptionEffortChoice(savedEffort, this.effort.value, selectionChanged);
     this.effort.replaceChildren();
     const defaultOption = document.createElement('option');
     defaultOption.value = ''; defaultOption.textContent = model?.default_effort ? `Model default (${model.default_effort})` : 'Model default';

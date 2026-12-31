@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { subscriptionModelChoice, subscriptionStatusText, subscriptionUsageText, SubscriptionStatus } from '../../src/subscriptionSetup';
+import { subscriptionEffortChoice, subscriptionModelChoice, subscriptionStatusText, subscriptionUsageText, SubscriptionStatus } from '../../src/subscriptionSetup';
 
 const base: SubscriptionStatus = {
   state: 'signed_out', configured: false, models: [], file_access: 'project', usage: { state: 'unavailable' }
@@ -34,4 +34,15 @@ test('setup follows the account recommendation while retaining explicit unavaila
   assert.equal(subscriptionModelChoice(status, '', 'first', false), 'first');
   assert.equal(subscriptionModelChoice(status, '', 'first', true), 'recommended');
   assert.equal(subscriptionModelChoice(status, 'saved-old', 'first', true), 'saved-old');
+});
+
+test('new account recommendation clears an unsaved effort while preserving a saved one', () => {
+  const priorModel = 'old-model';
+  const next: SubscriptionStatus = { ...base, state: 'connected', configured: true,
+    models: [{ id: 'low-only', efforts: ['low'], is_default: true }] };
+  const chosen = subscriptionModelChoice(next, '', priorModel, true);
+  assert.equal(chosen, 'low-only');
+  assert.equal(subscriptionEffortChoice('', 'high', chosen !== priorModel), '');
+  assert.equal(subscriptionEffortChoice('high', 'low', chosen !== priorModel), 'high');
+  assert.equal(subscriptionEffortChoice('', 'high', false), 'high');
 });
