@@ -11,6 +11,7 @@ from fasttransport.errors import APIError
 from . import providers
 from .automatic_tools import KERNEL_EXECUTION, MAX_OFFERED_TOOLS, Descriptor, select
 from .backend_registry import get_backend
+from .capability_prompt import capability_instructions
 from .config import DEFAULT_MODELS, MODEL_CAPABILITIES, provider_status
 from .context_budget import ai_role, build_context
 from .context_selection import CONTEXT_MODES, select_context
@@ -394,9 +395,7 @@ async def prepare_context(body: dict, dispatcher, kernel_id: str, kernel, *, pre
         "Code may be unexecuted or stale; displayed outputs may be from an older execution than "
         "the current source. AI cells labeled as "
         "source are not prior chat turns. Live variables and explicitly declared functions come from the "
-        "current Python kernel. Automatic server file tools use the authenticated server's selected folder; "
-        "live notebook and media tools act through the originating JupyterLab document; packaged execution "
-        "tools run subprocesses on the kernel machine, which may have a different filesystem. "
+        "current Python kernel. "
         "Only call registered tools when helpful. The latest question defines the task; selected "
         "notebook material is background, not a request to summarize it all. For 'cell above', focus "
         "on the immediate physical predecessor; for 'code above', the nearest preceding code cell; "
@@ -407,6 +406,9 @@ async def prepare_context(body: dict, dispatcher, kernel_id: str, kernel, *, pre
         "to a different cell or invent missing source; ask the user to include what is needed. "
         "If the request has no reasonable target, ask one brief clarifying question. Apply the "
         "selected response style to tool-created content as well as answer text."
+        "\n\n" + capability_instructions(body.get("auto_tools", "none"),
+                                        body.get("server_scope", "notebook"),
+                                        descriptors, unavailable)
     )
     common = body.get("common_instructions", COMMON_RESPONSE_INSTRUCTIONS)
     system_suffix = (
