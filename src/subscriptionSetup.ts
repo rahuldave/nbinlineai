@@ -62,10 +62,10 @@ export function subscriptionUsageText(usage: SubscriptionStatus['usage']): strin
   return remaining + (usage.message || 'Usage limits are shared across your account. Additional ChatGPT credits may apply.');
 }
 
-/** Preserve a notebook's explicit choice, but refresh an unsaved picker on account change. */
+/** Keep the picker on refresh; an account change starts from saved or default choices. */
 export function subscriptionModelChoice(status: SubscriptionStatus, saved: string, previous: string,
                                         accountChanged: boolean): string {
-  return saved || (!accountChanged ? previous : '') ||
+  return (!accountChanged ? previous : '') || saved ||
     status.models.find(model => model.is_default)?.id || status.models[0]?.id || '';
 }
 

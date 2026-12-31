@@ -52,3 +52,12 @@ test('normal refresh keeps an explicitly selected Model default effort', () => {
   assert.equal(subscriptionEffortChoice('high', '', false, true), '');
   assert.equal(subscriptionEffortChoice('high', '', false, false), 'high');
 });
+
+test('catalog refresh preserves the picker selection ahead of saved notebook defaults', () => {
+  const status: SubscriptionStatus = { ...base, state: 'connected', configured: true,
+    models: [{ id: 'saved-default', efforts: [] }] };
+  // A deliberately selected model stays visible even when the catalog removes it.
+  assert.equal(subscriptionModelChoice(status, 'saved-default', 'selected-model', false), 'selected-model');
+  // A different account still starts from the explicit notebook choice.
+  assert.equal(subscriptionModelChoice(status, 'saved-default', 'selected-model', true), 'saved-default');
+});
