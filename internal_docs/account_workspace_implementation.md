@@ -42,12 +42,16 @@ The new `notebook-folders.ipynb` explains Core discovery, Agent directory creati
 
 The five questions ran in an isolated Jupyter Server session with a real bound kernel. A deterministic model fixture chose the tool calls. Core left missing directories untouched. Agent created the folders, returned existing statuses on repetition, and saved the exact CSV. The final Core read matched its hash. Saved answers and tool evidence come from those runs.
 
-The browser test is written to repeat the five questions and inspect their real file effects. Browser UI validation remains pending because Chromium failed to launch with a Mach-port bootstrap error before reaching the app. The API run does not establish browser acceptance.
+The browser test repeated the five questions in real JupyterLab and inspected their actual file effects. It passed in the normal Rex execution context. The saved answers remain attributed to the earlier API capture. The API run and browser run are separate evidence.
 
 Focused worker and integrated unit tests, frontend compilation, API documentation coverage and internal Markdown links passed. Gest and the delivery packet record full check counts, independent review and remaining limits. No live account or inference test is part of this change. Network-dependent checks must be reported separately when DNS is unavailable; a skipped or blocked check is not a green result.
 
 ## Delivery limits
 
-The initial remote fetch failed because SSH could not resolve local uid 501. HTTPS access also failed DNS resolution, and `gh auth status` reported invalid authentication. The recorded local main baseline was retained. Push, PR creation and remote CI need working connectivity and GitHub authentication.
+The background command runner initially failed DNS and macOS user lookup. Chromium failed its Mach-port bootstrap there, and `gh` could not use the normal certificate and credential services. Those errors did not establish expired credentials or a change to the full-access permission setting.
 
-No JupyterLab on port 8888 or Rex terminals are used. Isolated browser validation owns port 8897. A later release needs its own version, artifacts, publication and verification under the release contract.
+The same checks succeeded through an owned Rex session in the normal user context. Username lookup returned `rahul`, GitHub returned HTTP 200, and the authenticated API returned `rahuldave`. Public main still matched the recorded baseline. No network settings, credentials or permission policy were changed. Use the normal Rex context for the remaining browser and delivery commands.
+
+The previously excluded network-dependent example passed in that context. The new folder browser lesson also passed. Gest and the delivery packet record the complete browser and remote CI results when available.
+
+The diagnostic Rex session was removed after the comparison. The final-check session owns only its validation processes and is retired after completion. Isolated browser validation owns port 8897; the user's server on port 8888 is untouched. A later release needs its own version, artifacts, publication and verification under the release contract.

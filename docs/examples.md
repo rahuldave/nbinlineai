@@ -176,6 +176,6 @@ The [notebook folder lesson](https://rahuldave.com/nbinlineai/notebooks/notebook
 
 Each step explains its setup, expected result and comparison with the file browser. The Python cell computes from literal disposable CSV text without assuming that the kernel sees the server filesystem. Later notes explain media receipt paths and subscription model choices. New questions are runnable exercises; explanatory notes are not fabricated model answers.
 
-The saved answers come from actual server API runs with a real bound kernel and a deterministic model fixture. The browser test is written to repeat these questions and check the resulting files. Browser UI acceptance remains pending.
+The saved answers come from actual server API runs with a real bound kernel and a deterministic model fixture. A browser test repeated the questions in real JupyterLab and checked the resulting files. The saved answers retain their separate API capture provenance.
 
 The [folder guide](https://rahuldave.com/nbinlineai/notebook-folders.html) explains permissions, shared directories, media saves and server versus kernel paths. Existing media lessons retain their recorded filenames, including older `media/` links. New `save_to="auto"` operations use `assets/`.
