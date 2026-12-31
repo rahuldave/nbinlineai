@@ -295,7 +295,7 @@ test('the public example exercises all five controls with an exact local PNG', a
   await expect(code.nth(2).locator('.jp-OutputArea')).toContainText('secure_context');
   await run(3); // save_media
   await expect.poll(async () => {
-    const folder = await request.get('/api/contents/media');
+    const folder = await request.get('/api/contents/assets');
     if (!folder.ok()) return false;
     return ((await folder.json()) as { content: Array<{ name: string }> }).content.some(
       file => /^capture-.*\.png$/.test(file.name)
@@ -303,7 +303,7 @@ test('the public example exercises all five controls with an exact local PNG', a
   }).toBeTruthy();
   await run(4);
   await expect(code.nth(4).locator('.jp-OutputArea')).toContainText('capture-');
-  const savedPath = (await code.nth(4).locator('.jp-OutputArea').textContent())?.match(/media\/capture-[a-f0-9]+\.png/)?.[0];
+  const savedPath = (await code.nth(4).locator('.jp-OutputArea').textContent())?.match(/assets\/capture-[a-f0-9]+\.png/)?.[0];
   expect(savedPath).toBeTruthy();
   await run(5); // operation_status
   await run(6);
