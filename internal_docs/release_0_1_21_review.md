@@ -1,6 +1,6 @@
 # Version 0.1.21 release and review record
 
-Status: **release candidate; publication pending**.
+Status: **published and verified on December 31, 2026**.
 
 The user authorized merging the implementation and publishing a new release.
 [PR #61](https://github.com/rahuldave/nbinlineai/pull/61) merged as
@@ -8,10 +8,12 @@ The user authorized merging the implementation and publishing a new release.
 reviewed implementation head `a84764a4aa0bea8625e3bc5aaf657cefe7e2f2c9`.
 That main revision is the release baseline.
 
-Root owns `/Users/rahul/Projects/nbinlineai-release-0.1.21` on
+Root prepared the release in `/Users/rahul/Projects/nbinlineai-release-0.1.21` on
 `codex/lvvxulxu-release-0-1-21`, targeting main. The primary checkout stays
 on main. Gest task `lvvxulxu` tracks the release and publication checks.
 Release documentation was prepared in a separate owned worker worktree.
+The publication record uses the release worktree on
+`codex/lvvxulxu-publication-0-1-21`, based on the release merge and targeting main.
 
 ## Changes packaged
 
@@ -59,8 +61,8 @@ validation and rendering passed for 158 documented API entries, 75 pages,
 35 saved notebooks and 99 tool rows.
 
 Independent source and prose review of the release delta found no issues.
-Final committed-head review and required CI results are recorded in the release
-PR and Gest before publication.
+Final committed-head review and all required CI gates passed before publication.
+The release PR and Gest record the evidence.
 
 ## Distribution and installation audit
 
@@ -91,12 +93,57 @@ The user's server on port 8888 is untouched.
 
 ## Publication and retirement
 
-Publication is pending the release PR, checks and distribution audit.
-Completion requires the PyPI upload, public metadata and download hash matches,
-a pushed annotated `v0.1.21` source tag, a fresh public-index installation,
-installed UI verification and the live documentation check.
+[Release PR #62](https://github.com/rahuldave/nbinlineai/pull/62) merged as
+`24e1484aecee747347d62b0f2f8ebdac1ff2e9f9`, with a tree matching independently reviewed
+`ad09ef911353320d3384438639c4aa448c9ba9f2`. The pushed annotated
+[`v0.1.21` tag](https://github.com/rahuldave/nbinlineai/tree/v0.1.21) points to
+that merge. Its tag object is `08586d35fa0b31b07841074acd68db7d12ef9ab7`.
+This later publication record changes internal documents, which are excluded
+from the audited archives; the release tag remains at the audited source merge.
 
-Sanitized release reports and distributions are retained under
-`/Users/rahul/.codex/artifacts/nbinlineai/0.1.21`.
-Owned Rex sessions and completed worktrees are retired after verification;
-unrelated sessions, the primary checkout and the experimental branch remain.
+The release PR passed [full source validation](https://github.com/rahuldave/nbinlineai/actions/runs/52930633352),
+[all fourteen runtime variants](https://github.com/rahuldave/nbinlineai/actions/runs/52930633392)
+and [documentation validation](https://github.com/rahuldave/nbinlineai/actions/runs/52930633361).
+The independent final source review covered base `416c0eb6d0e96e7929ac437d1c89c6496a38372e`
+through `ad09ef911353320d3384438639c4aa448c9ba9f2` with no blocking findings.
+Two optional notes about pending-check wording are resolved by this publication
+record. Source, artifact and prose reviews are retained in Gest and the release reports.
+
+[PyPI 0.1.21](https://pypi.org/project/nbinlineai/0.1.21/) accepted both audited
+files on December 31, 2026. The wheel upload time was
+`2026-12-31T08:49:43.717348Z`; the source archive upload time was
+`2026-12-31T08:49:47.077391Z`. Both public metadata entries and direct
+downloads match the sizes and SHA-256 hashes above. Neither file is yanked.
+The public install index agrees, PyPI reports 0.1.21 as latest, and its project
+page renders the versioned README with model, tool and folder guidance.
+
+Direct HTTP and local Chromium received PyPI's client challenge; a live web
+retrieval confirmed the rendered README and both file listings. The HTML
+install index initially lagged the JSON metadata. Fresh public-index resolution
+subsequently succeeded without changing the release files or credentials.
+
+A separate fresh Python 3.14 environment installed exactly 0.1.21 from the
+public PyPI index with caching disabled. Its 109 installed packages were
+compatible. Imports came from its site-packages and the folder walkthrough was
+present. The downloaded public wheel then passed both extension discoveries,
+server version and installed quickstart UI verification on owned port 8897.
+No real keys or model requests were used; the owned server was stopped afterward.
+
+[Documentation deployment 52934336693](https://github.com/rahuldave/nbinlineai/actions/runs/52934336693)
+published the release merge. A live crawl fetched 115 public resources.
+All 75 HTML pages and 20 PNG images match the reviewed local render.
+The site checker verified notebook outputs and AI panels, 99 tool rows, links
+and anchors.
+
+Three non-HTML differences cover sitemap modification dates and the renderer's
+CSS and JavaScript. The renderer assets have different font-size and color-mode
+implementations; all linked resources
+are present. These rendered assets are excluded from package archives.
+
+Sanitized source, artifact, download, installation and website reports are
+retained under `/Users/rahul/.codex/artifacts/nbinlineai/0.1.21`.
+The implementation and documentation worker worktrees were retired after
+checking their clean state, merged changes and dependents. The release-record
+worktree and Rex session are retired after this record integrates.
+The primary checkout stays on main; unrelated sessions,
+worktrees and the experimental branch remain. The user's port 8888 is untouched.
