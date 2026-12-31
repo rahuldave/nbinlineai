@@ -64,6 +64,14 @@ test('saved ChatGPT connection and model stay pinned while disconnected', () => 
   assert.equal(resolveAI({ backend: 'anthropic_api' }, saved, user, disconnected).model, 'user-claude');
 });
 
+test('an empty ChatGPT model follows the current account default on an existing notebook', () => {
+  const chatgpt = { backend: 'openai_codex_subscription' as const };
+  const current = { ...user, models: {}, defaults: { openai_codex_subscription: 'future-chatgpt-model' } };
+  assert.equal(resolveAI({}, chatgpt, current, availability).model, 'future-chatgpt-model');
+  assert.equal(resolveAI({ model: 'saved-old-model' }, chatgpt, current, availability).model, 'saved-old-model');
+  assert.equal(resolveAI({}, { ...chatgpt, model: 'saved-old-model' }, current, availability).model, 'saved-old-model');
+});
+
 test('a cell model choice without a provider choice follows a changed notebook connection', () => {
   const chatgpt = { backend: 'openai_codex_subscription' as const, model: 'gpt-6-sol' };
   assert.deepEqual(resolveAI({}, chatgpt, user, availability), {

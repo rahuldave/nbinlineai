@@ -171,6 +171,7 @@ function resolvedFor(panel: NotebookPanel, cell?: ICellModel | null) {
   return resolveAI(cell ? metadata(cell) : {}, notebookDefaults(panel), {
     backend: preferredBackend(),
     models: { openai_api: modelFor('openai_api'), anthropic_api: modelFor('anthropic_api'), openai_codex_subscription: modelFor('openai_codex_subscription') },
+    defaults: { openai_codex_subscription: serverStatus?.providers?.openai_codex_subscription?.default_model },
     promptMode: currentPromptMode()
   }, serverStatus?.providers || null);
 }

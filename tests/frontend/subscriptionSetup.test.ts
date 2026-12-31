@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { subscriptionStatusText, subscriptionUsageText, SubscriptionStatus } from '../../src/subscriptionSetup';
+import { subscriptionModelChoice, subscriptionStatusText, subscriptionUsageText, SubscriptionStatus } from '../../src/subscriptionSetup';
 
 const base: SubscriptionStatus = {
   state: 'signed_out', configured: false, models: [], file_access: 'project', usage: { state: 'unavailable' }
@@ -25,4 +25,13 @@ test('usage copy is account scoped and never promises API fallback', () => {
   assert.match(subscriptionUsageText({ state: 'limited' }), /No automatic API fallback/);
   assert.match(subscriptionUsageText({ state: 'available', remaining_percent: 40 }), /40% remaining/);
   assert.doesNotMatch(subscriptionUsageText({ state: 'available', remaining_percent: -1 }), /remaining/);
+});
+
+test('setup follows the account recommendation while retaining explicit unavailable choices', () => {
+  const status: SubscriptionStatus = { ...base, state: 'connected', configured: true,
+    models: [{ id: 'first', efforts: [] }, { id: 'recommended', efforts: [], is_default: true }] };
+  assert.equal(subscriptionModelChoice(status, '', '', false), 'recommended');
+  assert.equal(subscriptionModelChoice(status, '', 'first', false), 'first');
+  assert.equal(subscriptionModelChoice(status, '', 'first', true), 'recommended');
+  assert.equal(subscriptionModelChoice(status, 'saved-old', 'first', true), 'saved-old');
 });

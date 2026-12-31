@@ -7,7 +7,8 @@ export interface SubscriptionStatus {
   state: SubscriptionState;
   configured: boolean;
   account?: { display_name?: string; email?: string; workspace?: string };
-  models: Array<{ id: string; display_name?: string; efforts: string[]; default_effort?: string | null }>;
+  models: Array<{ id: string; display_name?: string; efforts: string[]; default_effort?: string | null;
+    is_default?: boolean }>;
   usage: { state: 'available' | 'unavailable' | 'limited'; message?: string; reset_at?: string | null; remaining_percent?: number };
   project_root?: string;
   working_folder?: string;
@@ -61,6 +62,13 @@ export function subscriptionUsageText(usage: SubscriptionStatus['usage']): strin
   return remaining + (usage.message || 'Usage limits are shared across your account. Additional ChatGPT credits may apply.');
 }
 
+/** Preserve a notebook's explicit choice, but refresh an unsaved picker on account change. */
+export function subscriptionModelChoice(status: SubscriptionStatus, saved: string, previous: string,
+                                        accountChanged: boolean): string {
+  return saved || (!accountChanged ? previous : '') ||
+    status.models.find(model => model.is_default)?.id || status.models[0]?.id || '';
+}
+
 function signInUrl(value: string): string {
   const parsed = new URL(value);
   if (parsed.protocol !== 'https:') throw new Error('ChatGPT returned an invalid sign-in link. Retry.');
@@ -102,6 +110,7 @@ export class SubscriptionSetup {
   private busy = false;
   private disposed = false;
   private visible = false;
+  private modelAccountKey: string | null = null;
 
   constructor(private readonly env: SubscriptionSetupEnvironment) {
     this.node.className = 'nbinlineai-subscription-setup';
@@ -226,13 +235,18 @@ export class SubscriptionSetup {
       if (this.scopeControl.firstElementChild !== scopeView) this.scopeControl.replaceChildren(scopeView);
       const saved = this.env.notebookChoice();
       const savedModel = saved.backend === SUBSCRIPTION_BACKEND ? saved.model || '' : '';
-      const previousModel = this.model.value || savedModel;
+      const accountKey = status.account
+        ? JSON.stringify([status.account.email || '', status.account.workspace || '', status.account.display_name || ''])
+        : status.state === 'connected' || status.state === 'limited' ? 'connected:anonymous' : 'disconnected';
+      const accountChanged = this.modelAccountKey !== null && this.modelAccountKey !== accountKey;
+      const previousModel = this.model.value;
+      this.modelAccountKey = accountKey;
       this.model.replaceChildren();
       for (const model of status.models || []) {
         const option = document.createElement('option');
         option.value = model.id; option.textContent = model.display_name || model.id; this.model.appendChild(option);
       }
-      const chosen = previousModel || status.models?.[0]?.id || '';
+      const chosen = subscriptionModelChoice(status, savedModel, previousModel, accountChanged);
       if (chosen && !status.models?.some(item => item.id === chosen)) {
         const unavailable = document.createElement('option');
         unavailable.value = chosen; unavailable.textContent = `${chosen} — unavailable`; unavailable.disabled = true;

@@ -23,7 +23,8 @@ export interface ResolvedAI {
 export function resolveAI(
   cell: AIOverrides,
   notebook: AIDefaults,
-  user: { backend: Backend; models: Partial<Record<Backend, string>>; promptMode: PromptMode },
+  user: { backend: Backend; models: Partial<Record<Backend, string>>;
+    defaults?: Partial<Record<Backend, string | null>>; promptMode: PromptMode },
   availability: Availability
 ): ResolvedAI {
   const notebookBackend = notebook.backend || defaultProvider(user.backend, availability);
@@ -31,7 +32,7 @@ export function resolveAI(
   const notebookModel = backend === notebookBackend ? notebook.model || '' : '';
   return {
     backend,
-    model: cell.model || notebookModel || user.models[backend] || '',
+    model: cell.model || notebookModel || user.models[backend] || user.defaults?.[backend] || '',
     promptMode: cell.promptMode || notebook.promptMode || user.promptMode,
     reasoningEffort: cell.reasoningEffort || (backend === notebookBackend ? notebook.reasoningEffort || '' : '')
   };

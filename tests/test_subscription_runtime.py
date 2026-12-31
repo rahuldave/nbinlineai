@@ -361,14 +361,99 @@ def test_pinned_subscription_model_modality_fallback_is_fail_closed(tmp_path, mo
             return Client()
 
         async def bundled():
-            return {'gpt-6-sol': {'slug': 'gpt-6-sol'},
-                    'custom-model': {'slug': 'custom-model'}}
+            return {'gpt-6-sol': {'slug': 'gpt-6-sol'}}
 
         monkeypatch.setattr(manager, '_ensure_control', control)
         monkeypatch.setattr(manager, '_bundled_models', bundled)
         models = await manager._models()
-        assert len(models) == 1
-        assert models[0]['input_modalities'] == expected
+        assert [model['input_modalities'] for model in models] == ([expected] if 'text' in expected else [])
+    asyncio.run(check())
+
+
+def test_model_discovery_uses_runtime_catalog_and_recommended_default(tmp_path, monkeypatch):
+    async def check():
+        manager = runtime.SubscriptionRuntime(state_directory=tmp_path / 'private')
+        pages = [
+            {'data': [
+                {'model': 'future-chatgpt-model', 'isDefault': True,
+                 'supportedReasoningEfforts': [{'reasoningEffort': 'low'}, {'reasoningEffort': 'high'}],
+                 'defaultReasoningEffort': 'high', 'inputModalities': ['text']},
+                {'model': 'hidden-model', 'hidden': True},
+            ], 'nextCursor': 'more'},
+            {'data': [
+                {'model': 'image-only', 'inputModalities': ['image']},
+                {'model': 'not-in-bundle'},
+                {'model': 'gpt-6-sol', 'defaultReasoningEffort': 'ultra',
+                 'supportedReasoningEfforts': [{'reasoningEffort': 'medium'}]},
+            ], 'nextCursor': None},
+        ]
+
+        class Client:
+            async def request(self, method, params):
+                assert method == 'model/list'
+                assert params['includeHidden'] is False
+                return pages.pop(0)
+
+        async def control():
+            return Client()
+
+        async def bundled():
+            return {slug: {'slug': slug} for slug in
+                    ('future-chatgpt-model', 'hidden-model', 'image-only', 'gpt-6-sol')}
+
+        monkeypatch.setattr(manager, '_ensure_control', control)
+        monkeypatch.setattr(manager, '_bundled_models', bundled)
+        models = await manager._models()
+        assert [model['id'] for model in models] == ['future-chatgpt-model', 'gpt-6-sol']
+        assert models[0]['is_default'] is True
+        assert models[0]['default_effort'] == 'high'
+        assert models[1]['default_effort'] is None
+
+    asyncio.run(check())
+
+
+def test_model_access_denial_is_safe_and_does_not_change_selection(tmp_path):
+    async def check():
+        manager = runtime.SubscriptionRuntime(state_directory=tmp_path / 'private')
+        events = asyncio.Queue()
+        await events.put({"method": "turn/completed", "params": {
+            "threadId": "thread-one", "turn": {"id": "turn-one", "status": "failed",
+                "error": {"codexErrorInfo": "modelNotFound", "message": "private provider detail"}}}})
+        client = type('Client', (), {'notifications': events})()
+        with pytest.raises(runtime.SubscriptionRuntimeError, match="model is unavailable") as exc:
+            await manager._wait_round(client, 'thread-one', 'turn-one', 'future-chatgpt-model', [])
+        assert 'private provider detail' not in str(exc.value)
+        assert manager._auth_expired is False
+
+    asyncio.run(check())
+
+
+def test_status_discovers_models_again_after_account_change(tmp_path, monkeypatch):
+    async def check():
+        manager = runtime.SubscriptionRuntime(state_directory=tmp_path / 'private')
+        current = {'email': 'first@example.test', 'model': 'first-model'}
+
+        async def account():
+            return {'type': 'chatgpt', 'email': current['email']}
+
+        async def models():
+            return [{'id': current['model'], 'efforts': [], 'is_default': True,
+                     'input_modalities': ['text']}]
+
+        async def usage():
+            return {'state': 'unavailable'}
+
+        monkeypatch.setattr(manager, '_account', account)
+        monkeypatch.setattr(manager, '_models', models)
+        monkeypatch.setattr(manager, 'usage', usage)
+        first = await manager.status()
+        current.update(email='second@example.test', model='new-model')
+        second = await manager.status()
+        assert first['account']['email'] == 'first@example.test'
+        assert [item['id'] for item in first['models']] == ['first-model']
+        assert second['account']['email'] == 'second@example.test'
+        assert [item['id'] for item in second['models']] == ['new-model']
+
     asyncio.run(check())
 
 
