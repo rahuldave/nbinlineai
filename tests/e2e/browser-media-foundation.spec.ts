@@ -215,9 +215,10 @@ test('model save_media returns a bounded descriptor without encoded image bytes'
   const reply = JSON.parse((await replyRequest).postData() || '{}') as { ok: boolean; text: string };
   expect(reply.ok).toBe(true);
   expect(reply.text.length).toBeLessThan(3800);
-  const descriptor = JSON.parse(reply.text) as { operation_id: string; media: { path: string; sha256: string; bytes: number } };
+  const descriptor = JSON.parse(reply.text) as { operation_id: string; media: { path: string; notebook_relative_path: string; sha256: string; bytes: number } };
   expect(descriptor.operation_id).toBeTruthy();
-  expect(descriptor.media.path).toMatch(/^media\/capture-.*\.png$/);
+  expect(descriptor.media.path).toMatch(/^assets\/capture-.*\.png$/);
+  expect(descriptor.media.notebook_relative_path).toBe(descriptor.media.path);
   expect(descriptor.media.sha256).toBe(sha);
   expect(descriptor.media.bytes).toBe(73);
   expect(reply.text).not.toContain(pngBase64);
