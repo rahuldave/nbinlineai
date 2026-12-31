@@ -70,8 +70,9 @@ export function subscriptionModelChoice(status: SubscriptionStatus, saved: strin
 }
 
 /** A model or account change drops only an unsaved picker effort. */
-export function subscriptionEffortChoice(saved: string, previous: string, selectionChanged: boolean): string {
-  return selectionChanged ? saved : previous || saved;
+export function subscriptionEffortChoice(saved: string, previous: string, selectionChanged: boolean,
+                                         initialized: boolean): string {
+  return selectionChanged || !initialized ? saved : previous;
 }
 
 function signInUrl(value: string): string {
@@ -284,7 +285,8 @@ export class SubscriptionSetup {
     const saved = this.env.notebookChoice();
     const savedEffort = saved.backend === SUBSCRIPTION_BACKEND && saved.reasoningEffort !== 'default'
       ? saved.reasoningEffort || '' : '';
-    const previousEffort = subscriptionEffortChoice(savedEffort, this.effort.value, selectionChanged);
+    const previousEffort = subscriptionEffortChoice(savedEffort, this.effort.value, selectionChanged,
+      this.effort.options.length > 0);
     this.effort.replaceChildren();
     const defaultOption = document.createElement('option');
     defaultOption.value = ''; defaultOption.textContent = model?.default_effort ? `Model default (${model.default_effort})` : 'Model default';

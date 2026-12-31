@@ -42,7 +42,13 @@ test('new account recommendation clears an unsaved effort while preserving a sav
     models: [{ id: 'low-only', efforts: ['low'], is_default: true }] };
   const chosen = subscriptionModelChoice(next, '', priorModel, true);
   assert.equal(chosen, 'low-only');
-  assert.equal(subscriptionEffortChoice('', 'high', chosen !== priorModel), '');
-  assert.equal(subscriptionEffortChoice('high', 'low', chosen !== priorModel), 'high');
-  assert.equal(subscriptionEffortChoice('', 'high', false), 'high');
+  assert.equal(subscriptionEffortChoice('', 'high', chosen !== priorModel, true), '');
+  assert.equal(subscriptionEffortChoice('high', 'low', chosen !== priorModel, true), 'high');
+  assert.equal(subscriptionEffortChoice('', 'high', false, true), 'high');
+});
+
+test('normal refresh keeps an explicitly selected Model default effort', () => {
+  // Empty is a deliberate choice after the picker has been initialized.
+  assert.equal(subscriptionEffortChoice('high', '', false, true), '');
+  assert.equal(subscriptionEffortChoice('high', '', false, false), 'high');
 });
