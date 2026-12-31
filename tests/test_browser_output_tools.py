@@ -79,7 +79,7 @@ def test_data_resource_output_saves_exact_utf8_json_with_native_mime(tmp_path):
     saved = registry.upload(owner, operation.id, data, 'application/vnd.dataresource+json',
                             digest, save_to='auto')['media']
     assert saved['mime_type'] == 'application/vnd.dataresource+json'
-    assert saved['path'].startswith('notes/media/') and saved['path'].endswith('.json')
+    assert saved['path'].startswith('notes/assets/') and saved['path'].endswith('.json')
     assert (tmp_path / saved['path']).read_bytes() == data
     other = registry.create(owner, 'export-json-explicit', 'export_output', {})
     chosen = registry.upload(owner, other.id, data, 'application/vnd.dataresource+json',

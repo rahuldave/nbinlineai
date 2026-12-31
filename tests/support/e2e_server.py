@@ -65,10 +65,10 @@ async def fake_complete(
             return Completion(model=model, message=Msg("assistant", [ToolUse(
                 id="auto-explicit", name="run_python", arguments={"code": "print('EXPLICIT_RESULT', 42)"}
             )]))
-        core = {"list_cells", "read_cell", "server_list_files", "server_search_files", "server_read_file"}
+        core = {"list_cells", "read_cell", "server_folder_info", "server_list_files", "server_search_files", "server_read_file"}
         assert core <= set(schema_names), schema_names
         if "E2E_AUTO_CORE" in current_user:
-            assert {"server_create_file", "server_replace_file", "run_shell", "run_python", "replace_cell"}.isdisjoint(schema_names)
+            assert {"server_ensure_directory", "server_create_file", "server_replace_file", "run_shell", "run_python", "replace_cell"}.isdisjoint(schema_names)
             plan = [
                 ("server_list_files", {}),
                 ("server_search_files", {"query": "AUTO_FILE_MARKER"}),
@@ -77,7 +77,7 @@ async def fake_complete(
                  {"cell_id": "core-target"}),
             ]
         else:
-            assert {"server_create_file", "server_replace_file", "run_python", "run_shell", "replace_cell"} <= set(schema_names)
+            assert {"server_ensure_directory", "server_create_file", "server_replace_file", "run_python", "run_shell", "replace_cell"} <= set(schema_names)
             folder = re.search(r"folder=([a-z0-9-]+)", current_user).group(1)
             cwd = str(Path(os.environ["NBINLINEAI_E2E_SERVER_ROOT"]) / folder)
             before = "print('AUTO_SCRIPT_RESULT', 41)\n"

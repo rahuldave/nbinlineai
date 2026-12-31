@@ -52,11 +52,11 @@ test('server saves the exact PNG while the kernel is busy', async ({ page, reque
   await page.waitForTimeout(5500);
   await cells.nth(1).click();
   await page.keyboard.press('Shift+Enter');
-  await expect(cells.nth(1).locator('.jp-OutputArea')).toContainText('completed PngImageFile (2, 2) media/');
-  const media = await (await request.get('/api/contents/media?content=1')).json();
-  expect(media.content).toHaveLength(1);
-  const file = media.content[0];
-  const saved = await (await request.get(`/api/contents/media/${file.name}?content=1`)).json();
+  await expect(cells.nth(1).locator('.jp-OutputArea')).toContainText('completed PngImageFile (2, 2) assets/');
+  const assets = await (await request.get('/api/contents/assets?content=1')).json();
+  expect(assets.content).toHaveLength(1);
+  const file = assets.content[0];
+  const saved = await (await request.get(`/api/contents/assets/${file.name}?content=1`)).json();
   expect(saved.format).toBe('base64');
   expect(saved.content.length).toBeGreaterThan(20);
 });
@@ -77,7 +77,7 @@ test('save_media is the first browser operation and keeps a usable owner', async
   await expect(page.locator('.nbinlineai-media-status')).toContainText('Media completed');
   await cells.nth(1).locator('.cm-content').click();
   await page.keyboard.press('Shift+Enter');
-  await expect(cells.nth(1).locator('.jp-OutputArea')).toContainText('completed NoneType None media/');
+  await expect(cells.nth(1).locator('.jp-OutputArea')).toContainText('completed NoneType None assets/');
 });
 
 test('duplicate browser starts and release retries run each effect once', async ({ page, request }) => {

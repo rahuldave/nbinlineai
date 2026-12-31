@@ -212,10 +212,11 @@ def validate_arguments(name: str, args: dict) -> None:
     """Validate every model-controlled file argument before a tool group runs."""
     if not isinstance(args, dict):
         raise TypeError("Server file arguments must be an object")
-    if name not in ("server_list_files", "server_search_files", "server_read_file",
-                    "server_create_file", "server_replace_file"):
+    if name not in ("server_folder_info", "server_list_files", "server_search_files",
+                    "server_read_file", "server_ensure_directory", "server_create_file",
+                    "server_replace_file"):
         raise ValueError("Unknown server file tool")
-    allowed = {"path"}
+    allowed = set() if name == "server_folder_info" else {"path"}
     required = set()
     if name == "server_search_files":
         allowed.add("query")
@@ -226,7 +227,7 @@ def validate_arguments(name: str, args: dict) -> None:
         if name == "server_replace_file":
             allowed.add("expected_sha256")
             required.add("expected_sha256")
-    elif name == "server_read_file":
+    elif name in ("server_read_file", "server_ensure_directory"):
         required.add("path")
     if set(args) - allowed or required - set(args):
         raise ValueError("Invalid server file arguments")
@@ -235,7 +236,7 @@ def validate_arguments(name: str, args: dict) -> None:
         raise TypeError("path must be relative text")
     if path:
         _parts(path)
-    elif name not in ("server_list_files", "server_search_files"):
+    elif name not in ("server_folder_info", "server_list_files", "server_search_files"):
         raise ValueError("path is required")
     if name == "server_search_files":
         query = args["query"]
@@ -289,6 +290,56 @@ def _open_folder(scope: ServerFileScope, parts: tuple[str, ...]) -> int:
     except BaseException:
         os.close(fd)
         raise
+
+
+def _folder_info(scope: ServerFileScope, manager) -> dict:
+    notebook_parts = _parts(scope.notebook_path)[:-1]
+    notebook_directory = "/".join(notebook_parts) or "."
+    folders = {}
+    for name in ("assets", "data"):
+        parts = (name,) if scope.mode == "notebook" else (*notebook_parts, name)
+        path = "/".join(parts)
+        _checked_path(scope, manager, path)
+        parent, leaf = _open_parent(scope, parts)
+        try:
+            try:
+                details = os.stat(leaf, dir_fd=parent, follow_symlinks=False)
+            except FileNotFoundError:
+                status = "missing"
+            else:
+                status = "exists" if stat.S_ISDIR(details.st_mode) else "unavailable"
+        finally:
+            os.close(parent)
+        folders[name] = {"path": path, "status": status}
+    return {"location": "server", "scope": scope.mode,
+            "notebook_directory": notebook_directory, "folders": folders}
+
+
+def _ensure_directory(scope: ServerFileScope, manager, path: str,
+                      control: _MutationControl | None) -> dict:
+    parts = _checked_path(scope, manager, path)
+    fd = _open_scope(scope)
+    created = False
+    try:
+        for index, part in enumerate(parts):
+            _before_publication(control, manager)
+            try:
+                os.mkdir(part, 0o700, dir_fd=fd)
+            except FileExistsError:
+                pass
+            else:
+                if index == len(parts) - 1:
+                    created = True
+                if control is not None:
+                    control.published = True
+            next_fd = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                              dir_fd=fd)
+            os.close(fd)
+            fd = next_fd
+        return {"location": "server", "path": path,
+                "status": "created" if created else "exists"}
+    finally:
+        os.close(fd)
 
 
 def _read_verified_fd(fd: int) -> bytes:
@@ -438,6 +489,10 @@ def _operate(scope: ServerFileScope, manager, name: str, args: dict,
     validate_arguments(name, args)
     _before_publication(control)
     path = args.get("path", "")
+    if name == "server_folder_info":
+        return _folder_info(scope, manager)
+    if name == "server_ensure_directory":
+        return _ensure_directory(scope, manager, path, control)
     if name in ("server_list_files", "server_search_files"):
         query = args.get("query") if name == "server_search_files" else None
         return _search(scope, manager, path, query) if query is not None else _list(scope, manager, path)
@@ -546,7 +601,7 @@ async def dispatch(scope: ServerFileScope, manager, authorizer, handler, dispatc
     if not isinstance(arguments, dict) or len(str(arguments)) > 20_000:
         raise ValueError("Tool arguments must be a small object")
     actions = (("read", "write") if name == "server_replace_file" else
-               ("write",) if name == "server_create_file" else ("read",))
+               ("write",) if name in ("server_create_file", "server_ensure_directory") else ("read",))
     for action in actions:
         allowed = authorizer.is_authorized(handler, handler.current_user, action, "contents")
         if inspect.isawaitable(allowed):
@@ -555,7 +610,7 @@ async def dispatch(scope: ServerFileScope, manager, authorizer, handler, dispatc
             raise ValueError("Contents access is not authorized")
     import json
 
-    mutating = name in ("server_create_file", "server_replace_file")
+    mutating = name in ("server_create_file", "server_replace_file", "server_ensure_directory")
     control = _MutationControl(Event()) if mutating else None
     worker = asyncio.create_task(asyncio.to_thread(_operate, scope, manager, name, arguments, control))
     try:

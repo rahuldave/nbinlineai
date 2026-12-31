@@ -264,7 +264,8 @@ def test_binary_hash_mime_save_and_release(tmp_path):
     assert not list(tmp_path.rglob('*.png'))
     saved = registry.save_media(browser, media['media_id'], request_id='save-one')
     assert registry.save_media(browser, media['media_id'], request_id='save-one') == saved
-    assert saved['path'].startswith('folder/media/')
+    assert saved['path'].startswith('folder/assets/')
+    assert saved['notebook_relative_path'] == saved['path'].removeprefix('folder/')
     assert (tmp_path / saved['path']).read_bytes() == data
     with pytest.raises(MediaError, match='exists'):
         registry.save_media(browser, media['media_id'], saved['path'], request_id='save-two')
@@ -743,8 +744,10 @@ def test_auto_directory_freezes_per_request_across_notebook_rename(tmp_path):
     digest = hashlib.sha256(data).hexdigest()
     first = registry.upload(browser, before.id, data, 'image/png', digest, save_to='auto')
     second = registry.upload(browser, after.id, data, 'image/png', digest, save_to='auto')
-    assert first['media']['path'].startswith('folder/media/')
-    assert second['media']['path'].startswith('renamed/media/')
+    assert first['media']['path'].startswith('folder/assets/')
+    assert second['media']['path'].startswith('renamed/assets/')
+    assert first['media']['notebook_relative_path'].startswith('assets/')
+    assert second['media']['notebook_relative_path'].startswith('assets/')
 
     source = tmp_path / 'source.png'
     source.write_bytes(data)
@@ -753,8 +756,20 @@ def test_auto_directory_freezes_per_request_across_notebook_rename(tmp_path):
     registry.bind('session', 'kernel', 'later/moved.ipynb', 'model', 'client', browser.secret)
     assert registry.save_media(browser, reference, request_id='file-before') == saved
     newest = registry.save_media(browser, reference, request_id='file-after')
-    assert saved['path'].startswith('renamed/media/')
-    assert newest['path'].startswith('later/media/')
+    assert saved['path'].startswith('renamed/assets/')
+    assert newest['path'].startswith('later/assets/')
+
+
+def test_explicit_media_path_keeps_server_root_and_reports_notebook_link(tmp_path):
+    registry = MediaRegistry(tmp_path)
+    browser = owner(registry)
+    data = png()
+    operation = registry.create(browser, 'explicit-media', 'capture', {})
+    status = registry.upload(browser, operation.id, data, 'image/png',
+                             hashlib.sha256(data).hexdigest(), save_to='shared/figure.png')
+    assert status['media']['path'] == 'shared/figure.png'
+    assert status['media']['notebook_relative_path'] == '../shared/figure.png'
+    assert (tmp_path / 'shared/figure.png').read_bytes() == data
 
 
 def test_batch_rollback_uses_original_directory_after_symlink_swap(tmp_path, monkeypatch):

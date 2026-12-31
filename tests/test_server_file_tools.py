@@ -62,6 +62,78 @@ def test_read_create_replace_and_conflict(tmp_path):
     assert (folder / "hello.txt").read_text() == "second"
 
 
+def test_folder_info_is_read_only_and_ensure_is_idempotent(tmp_path):
+    folder, manager, _session, scope, dispatcher, handler = setup(tmp_path)
+    info = asyncio.run(call(scope, manager, dispatcher, handler, "server_folder_info", {}))
+    assert info == {"location": "server", "scope": "notebook", "notebook_directory": "work",
+                    "folders": {"assets": {"path": "assets", "status": "missing"},
+                                "data": {"path": "data", "status": "missing"}}}
+    assert sorted(path.name for path in folder.iterdir()) == ["book.ipynb"]
+    first = asyncio.run(call(scope, manager, dispatcher, handler, "server_ensure_directory",
+                             {"path": "assets/charts"}))
+    second = asyncio.run(call(scope, manager, dispatcher, handler, "server_ensure_directory",
+                              {"path": "assets/charts"}))
+    assert first == {"location": "server", "path": "assets/charts", "status": "created"}
+    assert second == {"location": "server", "path": "assets/charts", "status": "exists"}
+    assert (folder / "assets/charts").is_dir()
+    assert asyncio.run(call(scope, manager, dispatcher, handler, "server_folder_info", {}))[
+        "folders"]["assets"]["status"] == "exists"
+
+
+def test_ensure_directory_rejects_hidden_symlink_file_and_stale_session(tmp_path):
+    folder, manager, session, scope, dispatcher, handler = setup(tmp_path)
+    (folder / "ordinary.txt").write_text("hello")
+    (folder / "outside").symlink_to(tmp_path, target_is_directory=True)
+    for path in (".env", "credentials", "../escape", "outside/nested", "ordinary.txt/nested"):
+        with pytest.raises((OSError, ValueError)):
+            asyncio.run(call(scope, manager, dispatcher, handler, "server_ensure_directory",
+                             {"path": path}))
+    assert not (tmp_path / "nested").exists()
+    session["kernel"]["id"] = "different"
+    with pytest.raises(ValueError, match="changed"):
+        asyncio.run(call(scope, manager, dispatcher, handler, "server_ensure_directory",
+                         {"path": "data"}))
+    assert not (folder / "data").exists()
+
+
+def test_ensure_directory_follows_contents_write_availability(tmp_path):
+    folder, manager, _session, scope, dispatcher, handler = setup(tmp_path)
+    manager.pre_save_hook = lambda *_args, **_kwargs: None
+    with pytest.raises(ValueError, match="save hooks"):
+        asyncio.run(call(scope, manager, dispatcher, handler, "server_ensure_directory",
+                         {"path": "data"}))
+    assert not (folder / "data").exists()
+    assert asyncio.run(call(scope, manager, dispatcher, handler, "server_folder_info", {}))[
+        "folders"]["data"]["status"] == "missing"
+
+
+def test_folder_info_uses_project_scope_paths_without_creation(tmp_path):
+    folder, manager, session, _scope, dispatcher, handler = setup(tmp_path)
+    scope = freeze_scope(manager, session, "k", "project")
+    result = asyncio.run(call(scope, manager, dispatcher, handler, "server_folder_info", {}))
+    assert result["scope"] == "project"
+    assert result["folders"]["assets"] == {"path": "work/assets", "status": "missing"}
+    assert sorted(path.name for path in folder.iterdir()) == ["book.ipynb"]
+
+
+def test_ensure_directory_requires_contents_write_authorization(tmp_path, monkeypatch):
+    folder, manager, _session, scope, dispatcher, handler = setup(tmp_path)
+    actions = []
+
+    def authorize(_self, _handler, _user, action, resource):
+        actions.append((action, resource))
+        return action == "read"
+
+    monkeypatch.setattr(AllowAllAuthorizer, "is_authorized", authorize)
+    assert asyncio.run(call(scope, manager, dispatcher, handler, "server_folder_info", {}))[
+        "folders"]["data"]["status"] == "missing"
+    with pytest.raises(ValueError, match="not authorized"):
+        asyncio.run(call(scope, manager, dispatcher, handler, "server_ensure_directory",
+                         {"path": "data"}))
+    assert actions == [("read", "contents"), ("write", "contents")]
+    assert not (folder / "data").exists()
+
+
 def test_direct_hidden_symlink_and_notebook_edits_rejected(tmp_path):
     folder, manager, _session, scope, dispatcher, handler = setup(tmp_path)
     (folder / ".env").write_text("secret")
