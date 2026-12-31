@@ -93,4 +93,4 @@ Managed bytes belong to the originating notebook tab, session, and kernel. Their
 
 Device capture and screen sharing require visible browser permission or a share chooser. The result stays with the notebook and local Jupyter server; ordinary browser-tool text gives the AI bounded status and descriptors, not media bytes. Sending an image to the selected AI requires a separate, explicit [image attachment](browser-media-attachment.md). For complete workflows, continue with [camera and recording](browser-media-capture.md), [notebook outputs](browser-media-outputs.md), [import and playback](browser-media-playback.md), or [transformations](browser-media-transforms.md). Camera and microphone access from another device may require an HTTPS JupyterLab address.
 
-The `assets/` automatic-save default is a source update after 0.1.20. Existing `media/` files are preserved. See [Notebook folders](notebook-folders.md) for folder discovery, creation and returned link paths.
+The `assets/` automatic-save default requires 0.1.21 or later. Existing `media/` files are preserved. See [Notebook folders](notebook-folders.md) for folder discovery, creation and returned link paths.

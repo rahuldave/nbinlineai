@@ -4,11 +4,11 @@ Ask AI questions inside a JupyterLab notebook. Each question and answer is an ed
 
 ![Notebook AI defaults, a question, and its saved answer](https://raw.githubusercontent.com/rahuldave/nbinlineai/main/docs/images/overview.png)
 
-Version **0.1.20** adds automatic Core, Agent, and None tool choices, scoped server files, and three explicit native notebook handoffs. The [worked examples](https://rahuldave.com/nbinlineai/examples.html#automatic-tools-and-native-handoffs) explain setup, Python or manual steps, AI questions, and actual results.
+Version **0.1.21** adds runtime model choices, tool instructions that reflect each question's available tools, and shared notebook folders for assets and data. The Core, Agent, and None choices and three native notebook handoffs remain available from 0.1.20. The [worked examples](https://rahuldave.com/nbinlineai/examples.html) explain setup, AI questions, and observed results.
 
 ## Start in JupyterLab
 
-1. Install **nbinlineai** in the environment that runs JupyterLab. In Extension Manager, search for nbinlineai and install it; then restart the whole Jupyter server. In a uv project, use `uv add jupyterlab nbinlineai` and launch with `uv run jupyter lab`.
+1. Install **nbinlineai 0.1.21** in the environment that runs JupyterLab. In Extension Manager, search for nbinlineai and install it; then restart the whole Jupyter server. In a uv project, use `uv add jupyterlab "nbinlineai==0.1.21"` and launch with `uv run jupyter lab`.
 2. Open a Python notebook and choose **Configure AI**. Sign in with ChatGPT or save an OpenAI or Anthropic API key. Set the notebook's connection and model in **AI defaults**.
 3. Select a cell, click **+ AI Prompt**, ask a question, and press **Shift+Enter** or **Run AI**. The answer appears in its own Markdown cell below the question.
 
@@ -58,6 +58,6 @@ Questions, answers, and notebook overrides are saved in the `.ipynb` file. API k
 
 [Documentation](https://rahuldave.com/nbinlineai/) | [FAQ](https://rahuldave.com/nbinlineai/faq.html) | [Development](https://rahuldave.com/nbinlineai/development.html) | [Report an issue](https://github.com/rahuldave/nbinlineai/issues)
 
-This source update adds model choices without a fixed name allowlist, effective-tool instructions for each question, and [notebook folders](docs/notebook-folders.md) for assets and data. These additions are not in PyPI 0.1.20. See the [explained folder walkthrough](examples/notebook-folders.ipynb) when running from source.
+Version 0.1.21 uses the signed-in ChatGPT runtime's supported model catalog for choices and recommended defaults. The catalog can be cached, and a listed model is not a guarantee of account access. The connection keeps the same sign-in flow. See the [explained folder walkthrough](examples/notebook-folders.ipynb) and [notebook folder guide](docs/notebook-folders.md) for the new `assets/` and `data/` tools.
 
 Licensed under GPL-3.0-only.

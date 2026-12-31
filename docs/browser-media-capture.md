@@ -69,4 +69,4 @@ Only one recorder can run for a notebook at a time. See [browser media receipts]
 
 **Run interactive calls one step at a time.** Run All can advance from a call to a dependent cell while the browser is still asking for permission, recording, or waiting for the share chooser. The notebook therefore separates calls, inspections, and short AI status questions. It has no automatic next AI turn when you grant permission. Camera and microphone access on another device usually requires an HTTPS Jupyter origin; screen capture and display audio support vary by browser and device. If a capability is unavailable, the receipt reports it rather than silently selecting another source.
 
-The `assets/` automatic-save default is a source update after 0.1.20. Existing `media/` files are preserved. See [Notebook folders](notebook-folders.md) for folder discovery, creation and returned link paths.
+The `assets/` automatic-save default requires 0.1.21 or later. Existing `media/` files are preserved. See [Notebook folders](notebook-folders.md) for folder discovery, creation and returned link paths.

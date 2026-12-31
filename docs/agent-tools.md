@@ -4,7 +4,7 @@ title: Automatic tools and notebook handoffs
 
 # Automatic tools and notebook handoffs
 
-**Version:** Automatic tool profiles and native notebook handoffs require nbinlineai **0.1.20** or later. The folder tools in the table below are part of the source update after 0.1.20; published 0.1.20 does not include them. Upgrade the Jupyter server installation and any separate kernel installation, then restart those processes before trying the examples.
+**Version:** Automatic tool profiles and native notebook handoffs require nbinlineai **0.1.20** or later. `server_folder_info` and `server_ensure_directory` require **0.1.21** or later. Upgrade the Jupyter server installation and any separate kernel installation, then restart those processes before trying the examples.
 
 An AI question can use a small set of tools without a setup cell. The notebook's **Tools** choice controls that automatic set. You can still offer your own Python functions or individual bundled tools with ``&`name` `` in the question or an earlier Markdown note.
 
@@ -60,7 +60,7 @@ The existing `search_files`, `view_file`, `create_file`, and other kernel file t
 
 ## Use assets and data beside the notebook
 
-The source update adds shared `assets/` and `data/` conventions beside the notebook. Core can inspect their location and status; Agent can create directories explicitly. New automatic media saves use `assets/`. Existing `media/` files and links are preserved. These additions are not in published 0.1.20; use the [source setup](development.md#set-up-from-source) until the next release.
+Version 0.1.21 adds shared `assets/` and `data/` conventions beside the notebook. Core can inspect their location and status; Agent can create directories explicitly. New automatic media saves use `assets/`. Existing `media/` files and links remain valid.
 
 See [Notebook folders](notebook-folders.md) for paths, permissions, runnable questions and the distinction between server files and kernel files.
 

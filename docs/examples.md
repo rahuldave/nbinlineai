@@ -172,7 +172,7 @@ The media guides describe formats, limits, and cleanup for [capture](browser-med
 
 ## Notebook folder walkthrough
 
-The [notebook folder lesson](https://rahuldave.com/nbinlineai/notebooks/notebook-folders.html) ([editable source](https://github.com/rahuldave/nbinlineai/blob/main/examples/notebook-folders.ipynb)) covers the source update after 0.1.20. Start with Core to inspect shared assets/data locations. Switch to Agent to create directories, repeat the request to check idempotence, and save a small CSV. Return to Core to verify its contents and hash.
+The [notebook folder lesson](https://rahuldave.com/nbinlineai/notebooks/notebook-folders.html) ([editable source](https://github.com/rahuldave/nbinlineai/blob/main/examples/notebook-folders.ipynb)) requires nbinlineai **0.1.21** or later. Start with Core to inspect shared assets/data locations. Switch to Agent to create directories, repeat the request to check idempotence, and save a small CSV. Return to Core to verify its contents and hash.
 
 Each step explains its setup, expected result and comparison with the file browser. The Python cell computes from literal disposable CSV text without assuming that the kernel sees the server filesystem. Later notes explain media receipt paths and subscription model choices. New questions are runnable exercises; explanatory notes are not fabricated model answers.
 

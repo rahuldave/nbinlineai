@@ -4,7 +4,7 @@ title: Notebook folders
 
 # Notebook folders
 
-**Source update:** These folder tools and the `assets/` default are included in this source branch. They are not in the published 0.1.20 package. Use the [source development setup](development.md#set-up-from-source) to try them before the next release.
+**Version:** The folder tools and the `assets/` default require nbinlineai **0.1.21** or later. Install or upgrade the Jupyter server environment, then restart the server. Update a separate kernel environment when you use packaged kernel tools there.
 
 Keep reusable files beside the notebook that uses them:
 
