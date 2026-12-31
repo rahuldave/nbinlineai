@@ -6,10 +6,10 @@ title: Development
 
 Students can install the prebuilt package without this setup. Contributors need Python 3.12+, Node.js 22.12+ (or 20.19+), uv, and JupyterLab 4.2 or newer.
 
-Version **0.1.20** includes automatic Core/Agent/None tool profiles and three explicit native execution handoffs. To install the release in the uv project that starts JupyterLab, use:
+Version **0.1.21** includes runtime model choices, effective tool instructions and notebook folder tools. It retains the automatic Core/Agent/None profiles and native execution handoffs from 0.1.20. To install 0.1.21 in the uv project that starts JupyterLab, use:
 
 ```bash
-uv add "nbinlineai==0.1.20"
+uv add "nbinlineai==0.1.21"
 uv run jupyter lab
 ```
 
@@ -230,4 +230,4 @@ In this mode, `scripts/worked_background_fixture.mjs` supplies a disposable canv
 
 Execution plans select individual code cells, receipt checks and AI questions. A completed saved answer remains protected by Keep answer; use a disposable unanswered source copy or turn off the control when collecting a new run. The runner saves genuine responses and observed tool events, normalizes private local paths, and does not fabricate missing answers. Published copies retain attachment hashes but remove session-only image grants and references to generated files that were cleaned up; attach a fresh image before rerunning an image question. Rebuild the static documentation afterward with the site commands above; the documentation build itself never runs a notebook or contacts a model.
 
-The source update after 0.1.20 adds [notebook folder tools](notebook-folders.md) and a fourth automatic-tools walkthrough. Run the deterministic folder lesson browser test after rebuilding and relinking. It checks read-only discovery, idempotent directory creation, CSV save/read and the return to Core. The runtime model catalog remains separate from OpenAI's newer account-specific OAuth flow.
+Version 0.1.21 adds [notebook folder tools](notebook-folders.md) and a fourth automatic-tools walkthrough. Run the deterministic folder lesson browser test after rebuilding and relinking. It checks read-only discovery, idempotent directory creation, CSV save/read and the return to Core. The runtime model catalog remains separate from OpenAI's newer account-specific OAuth flow.

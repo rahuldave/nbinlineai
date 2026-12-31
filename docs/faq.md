@@ -590,4 +590,4 @@ Core's automatic notebook and file tools inspect without editing. Optional Media
 
 ### Where should a notebook keep images and data?
 
-The source update uses shared `assets/` and `data/` folders beside the notebook. Core reports whether they exist; Agent can create them explicitly. Automatic media saves now use `assets/`, while older `media/` links remain valid. See [Notebook folders](notebook-folders.md) for examples and path rules. Published 0.1.20 still uses `media/` for automatic saves.
+Version 0.1.21 uses shared `assets/` and `data/` folders beside the notebook. Core reports whether they exist; Agent can create them explicitly. Automatic media saves use `assets/`, while older `media/` links remain valid. See [Notebook folders](notebook-folders.md) for examples and path rules. Version 0.1.20 used `media/` for automatic saves.

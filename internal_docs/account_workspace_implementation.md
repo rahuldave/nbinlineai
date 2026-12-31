@@ -2,7 +2,7 @@
 
 ## Status and source
 
-The implementation record covers the source change on `codex/nunokomm-account-workspace`, targeting `main`. The user approved the investigation plan on December 31, 2026. The source baseline and approved documentation revision are `14687df700c8d1bf433600c6c87d742999d87765` on main. PyPI remains at 0.1.20; these changes are not released.
+This record covers the source change from `codex/nunokomm-account-workspace`, merged by PR #61 into `main` at `416c0eb6d0e96e7929ac437d1c89c6496a38372e`. The user approved the investigation plan on December 31, 2026. The source baseline and approved documentation revision were `14687df700c8d1bf433600c6c87d742999d87765` on main. The change is in the 0.1.21 release candidate. At this documentation checkpoint, PyPI remains at 0.1.20; publication and public verification are pending in the [release record](release_0_1_21_review.md).
 
 The primary checkout stays on main. Root owns `/Users/rahul/Projects/nbinlineai-account-workspace`. Bounded model, prompt and folder work used separate physical worktrees and gpt-6-sol workers. Gest records their ownership and independent review evidence. Plain Git is used throughout.
 

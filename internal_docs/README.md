@@ -1,6 +1,8 @@
 # Internal documentation index
 
-The [account and workspace implementation](account_workspace_implementation.md) records the source update after 0.1.20. It covers runtime model choices, effective tool instructions, folder commands and assets/data conventions. It is not a release record.
+## Version 0.1.21 release candidate
+
+PR #61 merged the [account and workspace implementation](account_workspace_implementation.md) into `main` at `416c0eb6d0e96e7929ac437d1c89c6496a38372e`. The source adds runtime model choices, effective tool instructions, folder commands and assets/data conventions. The [0.1.21 release record](release_0_1_21_review.md) tracks review, artifacts and publication. At this documentation checkpoint, PyPI publication and public artifact verification are pending; 0.1.20 remains the last verified public release.
 
 ## Version 0.1.20 published and verified
 
@@ -35,7 +37,7 @@ stale primary checkouts. Public docs and examples also follow their code.
 
 Historical release-baseline review: **2026-09-24**, after the **0.1.14** release. Public PyPI archives and download hashes, a fresh PyPI-index install, compatibility CI, source and live documentation were verified; see [the release record](releasing.md). Context selection shipped in 0.1.8; clearer controls in 0.1.9; AI-cell backgrounds, editable starters, prompt focus and code insertion in 0.1.10. Version 0.1.12 retained 51 curated tools with pure Python search/document parsing and deferred the four remold syntax tools; 0.1.11 introduced the expanded catalog and disposable project example. The Jupyter AI/Codex examples include an authenticated agent trial. These files are public repository content, although excluded from PyPI archives and the documentation site.
 
-The [current handoff](developer_handoff.md) describes released behavior through 0.1.20. The [0.1.17 release record](release_0_1_17_review.md) describes the common-instructions release, independent reviews, public artifact hashes, clean installation and site verification. The [0.1.16 release record](release_0_1_16_review.md) preserves the earlier full-delta review and media-tool release evidence. Verify applicability to your code branch.
+The [current handoff](developer_handoff.md) describes released behavior through 0.1.20 and the 0.1.21 release candidate. The [0.1.17 release record](release_0_1_17_review.md) describes the common-instructions release, independent reviews, public artifact hashes, clean installation and site verification. The [0.1.16 release record](release_0_1_16_review.md) preserves the earlier full-delta review and media-tool release evidence. Verify applicability to your code branch.
 
 The [worked notebook acceptance record](worked_notebooks_acceptance.md)
 preserves PR #35's source checkpoint, real saved examples, paired tool evidence,
@@ -75,7 +77,7 @@ are included in published 0.1.16; see the [release verification](releasing.md#ve
 
 1. [AGENTS.md](../AGENTS.md): constraints, invariants, tools, and verification workflow.
 2. [Developer handoff](developer_handoff.md): released state, source map, testing details, and known limitations.
-3. Read [Automatic tools and notebook handoffs](agent_tools_implementation.md) for the implementation integrated into main and released in 0.1.20.
+3. Read [Automatic tools and notebook handoffs](agent_tools_implementation.md) for the implementation released in 0.1.20, then [account and workspace implementation](account_workspace_implementation.md) for the 0.1.21 release candidate.
 4. [Cell/kernel model and context selection](cell_kernel_model_and_context_selection.md) covers the released snapshot, selection, tool discovery, budget, preview and execution boundaries.
 5. [Bundled tools and frontend interface](bundled_tools.md) describes released tools and transports, with a pointer to the new source contract.
 6. [Release records](releasing.md): tested and published versions, hashes, and deployment results.

@@ -92,4 +92,4 @@ Direct calls return a `BrowserReceipt` promptly. Run the call in one cell and in
 
 Run the interactive sequence one step at a time. **Run All does not wait** for browser receipts, editor selection, or a visible output region before advancing to dependent cells. Recheck a reference after rerunning an output cell, and keep a canvas or region output visible when that operation requires a rendered surface.
 
-The `assets/` automatic-save default is a source update after 0.1.20. Existing `media/` files are preserved. See [Notebook folders](notebook-folders.md) for folder discovery, creation and returned link paths.
+The `assets/` automatic-save default requires 0.1.21 or later. Existing `media/` files are preserved. See [Notebook folders](notebook-folders.md) for folder discovery, creation and returned link paths.

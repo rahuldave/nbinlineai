@@ -24,7 +24,7 @@ The [notebook gallery](examples.md) has walkthroughs and complete tool-catalog n
 
 The [automatic tools guide](agent-tools.md) explains Core, Agent, None, optional Media, server file scope, and native notebook execution handoffs. **Agent** grants live edits and bounded subprocess commands as well as scoped file writes. The new [automatic tools](https://rahuldave.com/nbinlineai/notebooks/automatic-tools.html), [tool groups](https://rahuldave.com/nbinlineai/notebooks/tool-groups.html), and [notebook handoffs](https://rahuldave.com/nbinlineai/notebooks/notebook-execution-handoffs.html) notebooks include worked deterministic-provider answers and real tool effects.
 
-Version **0.1.20** adds these automatic tools and explicit notebook handoffs. Upgrade the package in the environment that starts JupyterLab, then restart the whole Jupyter server and refresh its page. Restart notebook kernels before importing the updated tools.
+Version **0.1.21** adds runtime model choices, effective tool instructions and notebook folder tools to the automatic tools and handoffs introduced in 0.1.20. Upgrade the package in the environment that starts JupyterLab, then restart the whole Jupyter server and refresh its page. Restart notebook kernels before importing updated tools.
 
 A tool declaration gives the model access to a selected function, but it does not make the function run by itself. A direct browser-media call from Python returns a mutable receipt before browser work finishes. Its status and result can change after the call returns.
 
