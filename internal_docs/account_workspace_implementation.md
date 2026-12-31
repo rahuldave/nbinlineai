@@ -2,9 +2,9 @@
 
 ## Status and source
 
-This record covers the source change from `codex/nunokomm-account-workspace`, merged by PR #61 into `main` at `416c0eb6d0e96e7929ac437d1c89c6496a38372e`. The user approved the investigation plan on December 31, 2026. The source baseline and approved documentation revision were `14687df700c8d1bf433600c6c87d742999d87765` on main. The change is in the 0.1.21 release candidate. At this documentation checkpoint, PyPI remains at 0.1.20; publication and public verification are pending in the [release record](release_0_1_21_review.md).
+This record covers the source change from `codex/nunokomm-account-workspace`, merged by PR #61 into `main` at `416c0eb6d0e96e7929ac437d1c89c6496a38372e`. The user approved the investigation plan on December 31, 2026. The source baseline and approved documentation revision were `14687df700c8d1bf433600c6c87d742999d87765` on main. The change is published in 0.1.21. The [release record](release_0_1_21_review.md) documents release PR #62, audited public artifacts, the pushed source tag, fresh public-index installation, installed UI and live-site verification.
 
-The primary checkout stays on main. Root owns `/Users/rahul/Projects/nbinlineai-account-workspace`. Bounded model, prompt and folder work used separate physical worktrees and gpt-6-sol workers. Gest records their ownership and independent review evidence. Plain Git is used throughout.
+The primary checkout stays on main. Root used `/Users/rahul/Projects/nbinlineai-account-workspace`; that clean, merged worktree is now retired. Bounded model, prompt and folder work used separate physical worktrees and gpt-6-sol workers. Gest records their ownership and independent review evidence. Plain Git is used throughout.
 
 ## Model discovery contract
 
@@ -54,4 +54,4 @@ The same checks succeeded through an owned Rex session in the normal user contex
 
 The previously excluded network-dependent example passed in that context. The new folder browser lesson also passed. Gest and the delivery packet record the complete browser and remote CI results when available.
 
-The diagnostic Rex session was removed after the comparison. The final-check session owns only its validation processes and is retired after completion. Isolated browser validation owns port 8897; the user's server on port 8888 is untouched. A later release needs its own version, artifacts, publication and verification under the release contract.
+The diagnostic Rex session was removed after the comparison. The final-check session owns only its validation processes and is retired after completion. Isolated browser validation owns port 8897; the user's server on port 8888 is untouched. The separate 0.1.21 release completed version, artifact, publication and verification checks under the release contract; see the release record.
