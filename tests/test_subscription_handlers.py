@@ -219,8 +219,29 @@ class SubscriptionRouteTests(AsyncHTTPTestCase):
         top = json.loads(self._fetch("/nbinlineai/status").body)
         assert top["subscription_capable"] is True
         assert top["providers"]["openai_codex_subscription"]["models"] == ["synthetic-model"]
+        assert top["providers"]["openai_codex_subscription"]["default_model"] == "synthetic-model"
         self.sessions.path = "missing.ipynb"
         assert self._fetch(url).code == 409
+
+    def test_top_status_uses_runtime_recommended_model_not_first(self):
+        async def status():
+            return {
+                "state": "connected", "configured": True, "auth_mode": "chatgpt",
+                "models": [
+                    {"id": "first-model", "efforts": [], "input_modalities": ["text"]},
+                    {"id": "recommended-model", "efforts": ["high"],
+                     "default_effort": "high", "is_default": True,
+                     "input_modalities": ["text"]},
+                ],
+                "usage": {"state": "unavailable"},
+            }
+
+        self.manager.status = status
+        top = json.loads(self._fetch("/nbinlineai/status").body)
+        provider = top["providers"]["openai_codex_subscription"]
+        assert provider["models"] == ["first-model", "recommended-model"]
+        assert provider["default_model"] == "recommended-model"
+        assert top["model_capabilities"]["openai_codex_subscription"]["recommended-model"]["default_effort"] == "high"
 
     def test_login_cancel_usage_and_disconnect_use_only_manager_methods(self):
         assert self._fetch("/nbinlineai/subscription/login", method="POST",
@@ -373,6 +394,15 @@ def test_status_sanitizer_rejects_malformed_presentation_values():
     }]})
     assert full["models"][0]["efforts"][-1] == "ultra"
     assert full["models"][0]["default_effort"] == "ultra"
+
+
+def test_status_sanitizer_keeps_only_true_recommended_model_flag():
+    safe = _safe_subscription_status({"models": [
+        {"id": "first", "efforts": [], "is_default": "true"},
+        {"id": "recommended", "efforts": [], "is_default": True},
+    ]})
+    assert "is_default" not in safe["models"][0]
+    assert safe["models"][1]["is_default"] is True
 
 
 def test_extension_shutdown_closes_only_its_owned_manager():

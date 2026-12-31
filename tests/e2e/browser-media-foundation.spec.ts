@@ -52,11 +52,11 @@ test('server saves the exact PNG while the kernel is busy', async ({ page, reque
   await page.waitForTimeout(5500);
   await cells.nth(1).click();
   await page.keyboard.press('Shift+Enter');
-  await expect(cells.nth(1).locator('.jp-OutputArea')).toContainText('completed PngImageFile (2, 2) media/');
-  const media = await (await request.get('/api/contents/media?content=1')).json();
-  expect(media.content).toHaveLength(1);
-  const file = media.content[0];
-  const saved = await (await request.get(`/api/contents/media/${file.name}?content=1`)).json();
+  await expect(cells.nth(1).locator('.jp-OutputArea')).toContainText('completed PngImageFile (2, 2) assets/');
+  const assets = await (await request.get('/api/contents/assets?content=1')).json();
+  expect(assets.content).toHaveLength(1);
+  const file = assets.content[0];
+  const saved = await (await request.get(`/api/contents/assets/${file.name}?content=1`)).json();
   expect(saved.format).toBe('base64');
   expect(saved.content.length).toBeGreaterThan(20);
 });
@@ -77,7 +77,7 @@ test('save_media is the first browser operation and keeps a usable owner', async
   await expect(page.locator('.nbinlineai-media-status')).toContainText('Media completed');
   await cells.nth(1).locator('.cm-content').click();
   await page.keyboard.press('Shift+Enter');
-  await expect(cells.nth(1).locator('.jp-OutputArea')).toContainText('completed NoneType None media/');
+  await expect(cells.nth(1).locator('.jp-OutputArea')).toContainText('completed NoneType None assets/');
 });
 
 test('duplicate browser starts and release retries run each effect once', async ({ page, request }) => {
@@ -215,9 +215,10 @@ test('model save_media returns a bounded descriptor without encoded image bytes'
   const reply = JSON.parse((await replyRequest).postData() || '{}') as { ok: boolean; text: string };
   expect(reply.ok).toBe(true);
   expect(reply.text.length).toBeLessThan(3800);
-  const descriptor = JSON.parse(reply.text) as { operation_id: string; media: { path: string; sha256: string; bytes: number } };
+  const descriptor = JSON.parse(reply.text) as { operation_id: string; media: { path: string; notebook_relative_path: string; sha256: string; bytes: number } };
   expect(descriptor.operation_id).toBeTruthy();
-  expect(descriptor.media.path).toMatch(/^media\/capture-.*\.png$/);
+  expect(descriptor.media.path).toMatch(/^assets\/capture-.*\.png$/);
+  expect(descriptor.media.notebook_relative_path).toBe(descriptor.media.path);
   expect(descriptor.media.sha256).toBe(sha);
   expect(descriptor.media.bytes).toBe(73);
   expect(reply.text).not.toContain(pngBase64);
@@ -295,7 +296,7 @@ test('the public example exercises all five controls with an exact local PNG', a
   await expect(code.nth(2).locator('.jp-OutputArea')).toContainText('secure_context');
   await run(3); // save_media
   await expect.poll(async () => {
-    const folder = await request.get('/api/contents/media');
+    const folder = await request.get('/api/contents/assets');
     if (!folder.ok()) return false;
     return ((await folder.json()) as { content: Array<{ name: string }> }).content.some(
       file => /^capture-.*\.png$/.test(file.name)
@@ -303,7 +304,7 @@ test('the public example exercises all five controls with an exact local PNG', a
   }).toBeTruthy();
   await run(4);
   await expect(code.nth(4).locator('.jp-OutputArea')).toContainText('capture-');
-  const savedPath = (await code.nth(4).locator('.jp-OutputArea').textContent())?.match(/media\/capture-[a-f0-9]+\.png/)?.[0];
+  const savedPath = (await code.nth(4).locator('.jp-OutputArea').textContent())?.match(/assets\/capture-[a-f0-9]+\.png/)?.[0];
   expect(savedPath).toBeTruthy();
   await run(5); // operation_status
   await run(6);

@@ -1,4 +1,4 @@
-"""Deterministic model choices for the three public agent-tool lessons.
+"""Deterministic model choices for public agent-tool lessons.
 
 Only the model's choices are scripted here. Jupyter Server, the live notebook,
 the bound kernel, and the subprocess tools perform the actual work.
@@ -63,7 +63,16 @@ def _checked_results(results: list[ToolResult]) -> list[object]:
 
 def _final(model: str, key: str, results: list[ToolResult]) -> Completion:
     parsed = _checked_results(results)
-    if key == "core-cells":
+    if key == "folders-info":
+        assert isinstance(parsed[0], dict) and parsed[0].get("location") == "server"
+        assert all(parsed[0]["folders"][name]["status"] == "missing" for name in ("assets", "data"))
+    elif key in {"folders-ensure", "folders-repeat"}:
+        expected = "created" if key == "folders-ensure" else "exists"
+        assert all(value.get("status") == expected for value in parsed)
+    elif key in {"folders-data", "folders-read"}:
+        assert parsed[-1].get("content") == "value\n2\n4\n6\n"
+        assert parsed[-1].get("sha256") == hashlib.sha256(b"value\n2\n4\n6\n").hexdigest()
+    elif key == "core-cells":
         assert "read_only_values" in str(parsed[-1]) and "[3, 5, 8]" in str(parsed[-1])
     elif key == "core-files":
         assert NOTE_TEXT.strip() in str(parsed[-1])
@@ -85,6 +94,11 @@ def _final(model: str, key: str, results: list[ToolResult]) -> Completion:
     elif key == "group-custom":
         assert float(parsed[0]) == 13.0 and "add_margin" in str(parsed[-1])
     explanation = {
+        "folders-info": "The server reported both sibling folders as missing without creating either directory.",
+        "folders-ensure": "The server created the shared assets and data directories inside the selected notebook scope.",
+        "folders-repeat": "Both directory calls returned exists. Repeating them preserved the existing directories.",
+        "folders-data": "The server created the disposable CSV and read back its exact contents and hash.",
+        "folders-read": "Core read the same CSV and hash without a write or subprocess tool.",
         "core-cells": "The live cell source defines read_only_values as [3, 5, 8] when run. Reading its source did not execute it.",
         "core-files": "The notebook folder contains the small lesson note. Its text says this is a disposable server folder.",
         "core-search": "The scoped search found the literal phrase in lesson_note.txt. Search only read saved text; it did not edit files. The result lists all observed matching paths and its truncation flag.",
@@ -109,7 +123,28 @@ def maybe_complete(model: str, messages: list, tools: list) -> Completion | None
     names = {tool["name"] for tool in tools}
     results = _results(messages)
 
-    if "List this notebook’s cells and read the source of the code cell with ID `auto-values`" in question:
+    if question.startswith("Use server_folder_info to report the notebook directory"):
+        key = "folders-info"
+        assert "server_ensure_directory" not in names and "run_shell" not in names
+        sequence = [("server_folder_info", {})]
+    elif question.startswith("Use server_ensure_directory to create assets/"):
+        key = "folders-ensure"
+        sequence = [("server_ensure_directory", {"path": "assets"}),
+                    ("server_ensure_directory", {"path": "data"})]
+    elif question.startswith("Use server_ensure_directory again for assets/"):
+        key = "folders-repeat"
+        sequence = [("server_ensure_directory", {"path": "assets"}),
+                    ("server_ensure_directory", {"path": "data"})]
+    elif question.startswith("Ensure data/ exists. Create data/folder-lesson.csv"):
+        key = "folders-data"
+        sequence = [("server_ensure_directory", {"path": "data"}),
+                    ("server_create_file", {"path": "data/folder-lesson.csv", "content": "value\n2\n4\n6\n"}),
+                    ("server_read_file", {"path": "data/folder-lesson.csv"})]
+    elif question.startswith("Use server_read_file to read data/folder-lesson.csv"):
+        key = "folders-read"
+        assert "server_ensure_directory" not in names and "server_create_file" not in names
+        sequence = [("server_read_file", {"path": "data/folder-lesson.csv"})]
+    elif "List this notebook’s cells and read the source of the code cell with ID `auto-values`" in question:
         key = "core-cells"
         sequence = [("list_cells", {"start": 0, "limit": 20}),
                     ("read_cell", {"cell_id": "auto-values"})]

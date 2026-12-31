@@ -15,8 +15,8 @@ AGENT_FRONTEND = (
 )
 MEDIA_FRONTEND = ("record_camera", "record_microphone")
 KERNEL_EXECUTION = ("run_python", "run_shell")
-SERVER_READ = ("server_list_files", "server_search_files", "server_read_file")
-SERVER_WRITE = ("server_create_file", "server_replace_file")
+SERVER_READ = ("server_folder_info", "server_list_files", "server_search_files", "server_read_file")
+SERVER_WRITE = ("server_ensure_directory", "server_create_file", "server_replace_file")
 
 
 @dataclass(frozen=True)
@@ -62,12 +62,16 @@ def _string(description: str) -> dict:
 
 SERVER_DESCRIPTORS = {
     item.name: item for item in (
+        _server("server_folder_info", "Show the notebook folder and whether its assets and data folders exist; does not create folders.",
+                {}, []),
         _server("server_list_files", "List bounded visible entries in a server folder. Paths are relative to the selected server scope.",
                 {"path": _string("Relative folder; empty for scope root")}, []),
         _server("server_search_files", "Search bounded text files in one server folder for a literal query.",
                 {"path": _string("Relative folder; empty for scope root"), "query": _string("Literal text to find")}, ["query"]),
         _server("server_read_file", "Read bounded UTF-8 text from a server file; result identifies server location and truncation.",
                 {"path": _string("Relative server file path")}, ["path"]),
+        _server("server_ensure_directory", "Create a visible server folder and missing parents within the selected scope; report created or exists.",
+                {"path": _string("Relative server folder path")}, ["path"]),
         _server("server_create_file", "Create a new server text file without overwriting; never edit notebooks.",
                 {"path": _string("Relative server file path"), "content": _string("UTF-8 text")}, ["path", "content"]),
         _server("server_replace_file", "Replace a server text file when its full SHA-256 hash still matches.",

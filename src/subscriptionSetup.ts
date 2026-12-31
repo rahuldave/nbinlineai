@@ -7,7 +7,8 @@ export interface SubscriptionStatus {
   state: SubscriptionState;
   configured: boolean;
   account?: { display_name?: string; email?: string; workspace?: string };
-  models: Array<{ id: string; display_name?: string; efforts: string[]; default_effort?: string | null }>;
+  models: Array<{ id: string; display_name?: string; efforts: string[]; default_effort?: string | null;
+    is_default?: boolean }>;
   usage: { state: 'available' | 'unavailable' | 'limited'; message?: string; reset_at?: string | null; remaining_percent?: number };
   project_root?: string;
   working_folder?: string;
@@ -61,6 +62,19 @@ export function subscriptionUsageText(usage: SubscriptionStatus['usage']): strin
   return remaining + (usage.message || 'Usage limits are shared across your account. Additional ChatGPT credits may apply.');
 }
 
+/** Keep the picker on refresh; an account change starts from saved or default choices. */
+export function subscriptionModelChoice(status: SubscriptionStatus, saved: string, previous: string,
+                                        accountChanged: boolean): string {
+  return (!accountChanged ? previous : '') || saved ||
+    status.models.find(model => model.is_default)?.id || status.models[0]?.id || '';
+}
+
+/** A model or account change drops only an unsaved picker effort. */
+export function subscriptionEffortChoice(saved: string, previous: string, selectionChanged: boolean,
+                                         initialized: boolean): string {
+  return selectionChanged || !initialized ? saved : previous;
+}
+
 function signInUrl(value: string): string {
   const parsed = new URL(value);
   if (parsed.protocol !== 'https:') throw new Error('ChatGPT returned an invalid sign-in link. Retry.');
@@ -102,6 +116,7 @@ export class SubscriptionSetup {
   private busy = false;
   private disposed = false;
   private visible = false;
+  private modelAccountKey: string | null = null;
 
   constructor(private readonly env: SubscriptionSetupEnvironment) {
     this.node.className = 'nbinlineai-subscription-setup';
@@ -148,7 +163,7 @@ export class SubscriptionSetup {
     this.refreshButton.addEventListener('click', () => { void this.refresh(); });
     this.refreshUsage.addEventListener('click', () => { void this.refreshUsageInfo(); });
     this.scope.addEventListener('change', () => { void this.changeScope(); });
-    this.model.addEventListener('change', () => this.renderEfforts());
+    this.model.addEventListener('change', () => this.renderEfforts(true));
     this.use.addEventListener('click', () => this.useForNotebook());
   }
 
@@ -226,20 +241,25 @@ export class SubscriptionSetup {
       if (this.scopeControl.firstElementChild !== scopeView) this.scopeControl.replaceChildren(scopeView);
       const saved = this.env.notebookChoice();
       const savedModel = saved.backend === SUBSCRIPTION_BACKEND ? saved.model || '' : '';
-      const previousModel = this.model.value || savedModel;
+      const accountKey = status.account
+        ? JSON.stringify([status.account.email || '', status.account.workspace || '', status.account.display_name || ''])
+        : status.state === 'connected' || status.state === 'limited' ? 'connected:anonymous' : 'disconnected';
+      const accountChanged = this.modelAccountKey !== null && this.modelAccountKey !== accountKey;
+      const previousModel = this.model.value;
+      this.modelAccountKey = accountKey;
       this.model.replaceChildren();
       for (const model of status.models || []) {
         const option = document.createElement('option');
         option.value = model.id; option.textContent = model.display_name || model.id; this.model.appendChild(option);
       }
-      const chosen = previousModel || status.models?.[0]?.id || '';
+      const chosen = subscriptionModelChoice(status, savedModel, previousModel, accountChanged);
       if (chosen && !status.models?.some(item => item.id === chosen)) {
         const unavailable = document.createElement('option');
         unavailable.value = chosen; unavailable.textContent = `${chosen} — unavailable`; unavailable.disabled = true;
         this.model.appendChild(unavailable);
       }
       this.model.value = chosen;
-      this.renderEfforts();
+      this.renderEfforts(accountChanged || chosen !== previousModel);
     }
     const signedIn = status?.state === 'connected' || status?.state === 'limited';
     const canSignIn = status?.state === 'signed_out' || status?.state === 'expired' || status?.state === 'error';
@@ -260,12 +280,13 @@ export class SubscriptionSetup {
     this.use.disabled = this.busy || !signedIn || !status?.configured || !chosenModel || !effortAvailable || !this.env.sessionId();
   }
 
-  private renderEfforts(): void {
+  private renderEfforts(selectionChanged = false): void {
     const model = this.status?.models?.find(item => item.id === this.model.value);
     const saved = this.env.notebookChoice();
     const savedEffort = saved.backend === SUBSCRIPTION_BACKEND && saved.reasoningEffort !== 'default'
       ? saved.reasoningEffort || '' : '';
-    const previousEffort = this.effort.options.length ? this.effort.value : savedEffort;
+    const previousEffort = subscriptionEffortChoice(savedEffort, this.effort.value, selectionChanged,
+      this.effort.options.length > 0);
     this.effort.replaceChildren();
     const defaultOption = document.createElement('option');
     defaultOption.value = ''; defaultOption.textContent = model?.default_effort ? `Model default (${model.default_effort})` : 'Model default';

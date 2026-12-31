@@ -37,10 +37,6 @@ MAX_RESPONSE_TEXT = 64_000
 RPC_METADATA_RESERVE = 4096
 MODEL_ID = re.compile(r"[A-Za-z0-9._:-]{1,100}\Z")
 TOOL_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,99}\Z")
-SUPPORTED_MODELS = frozenset({
-    "gpt-6-astra", "gpt-6-sol", "gpt-6-luna",
-    "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna",
-})
 _CREDIT_BALANCE = re.compile(r"[0-9]+(?:\.[0-9]+)?\Z")
 
 
@@ -561,8 +557,10 @@ class SubscriptionRuntime:
                 if not isinstance(item, dict) or item.get("hidden") is True:
                     continue
                 slug = item.get("model")
+                # The bundled record is required for the isolated round catalog;
+                # a product-maintained name list would hide newly added models.
                 if (not isinstance(slug, str) or not MODEL_ID.fullmatch(slug)
-                        or slug not in bundled or slug not in SUPPORTED_MODELS):
+                        or slug not in bundled):
                     continue
                 if slug in seen:
                     continue
@@ -577,8 +575,12 @@ class SubscriptionRuntime:
                         not isinstance(value, str) or
                         value not in {'text', 'image', 'audio', 'video'} for value in modalities):
                     modalities = []
+                # Notebook questions always submit text, even with an image.
+                if 'text' not in modalities:
+                    continue
                 models.append({"id": slug,
                                "display_name": item.get("displayName") or slug,
+                               "is_default": item.get("isDefault") is True,
                                "efforts": efforts,
                                "default_effort": default if default in efforts else None,
                                "input_modalities": modalities})
@@ -884,6 +886,11 @@ class SubscriptionRuntime:
                 if isinstance(error, dict) and error.get("codexErrorInfo") == "unauthorized":
                     self._auth_expired = True
                     raise SubscriptionRuntimeError("ChatGPT sign-in expired; connect again")
+                if (isinstance(error, dict) and error.get("codexErrorInfo") == "modelNotFound"
+                        and params.get("willRetry") is False):
+                    raise SubscriptionRuntimeError(
+                        "Selected ChatGPT model is unavailable for this account or runtime; check connection and choose another model"
+                    )
             elif method == "rawResponseItem/completed":
                 item = params.get("item") or {}
                 if isinstance(item, dict) and item.get("type") in {
@@ -922,6 +929,10 @@ class SubscriptionRuntime:
                 if isinstance(error, dict) and error.get("codexErrorInfo") == "unauthorized":
                     self._auth_expired = True
                     raise SubscriptionRuntimeError("ChatGPT sign-in expired; connect again")
+                if isinstance(error, dict) and error.get("codexErrorInfo") == "modelNotFound":
+                    raise SubscriptionRuntimeError(
+                        "Selected ChatGPT model is unavailable for this account or runtime; check connection and choose another model"
+                    )
                 if not isinstance(turn, dict) or turn.get("status") != "completed":
                     raise SubscriptionRuntimeError("ChatGPT turn did not complete")
                 if native_refusals:

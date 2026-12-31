@@ -50,6 +50,8 @@ Editing a completed answer changes the source that later requests use as history
 6. The selected connection sends one host-built round through FastLLM for an API provider or through the owned ChatGPT runtime. The ChatGPT runtime may make internal inference or recovery requests within that round, but its native file, shell, browser, and ambient project-instruction tools are disabled. It returns an answer or a proposed group of offered notebook-tool calls. The host validates and dispatches server tools, kernel functions or originating-browser actions by registered identity. It appends completed results, budgets a new host round against the same snapshot, and continues without replaying tool effects. An explicitly offered terminal handoff instead schedules a queued native successor after the current turn ends.
 7. The frontend marks the answer completed, failed, or cancelled. Saving the notebook preserves the text and metadata.
 
+After resolving effective tools, the server builds fixed capability instructions for both transports and previews. They describe actual tool identities, explicit overrides, unavailable tools, server scope and separate kernel permissions. They are budgeted before optional context and do not replace tool validation.
+
 The server does not automatically repeat a completed notebook-tool action. A user-initiated rerun is a new request. **Maximum tool steps** counts host-executed groups of declared notebook tools, not internal ChatGPT inference requests; a group can contain several calls.
 
 ## Context and live state
@@ -280,7 +282,11 @@ Each AI request snapshots context when its turn executes, so it sees completed o
 
 The server publishes the bundled common and style instructions and model effort capabilities. The optional JupyterLab `commonInstructions` setting uses absence to inherit the server default and an empty string to disable common text. The frontend includes a confirmed override as `common_instructions` in both runs and previews, independently of any custom style wording. The server validates each instruction field against an 8,000-character limit and assembles common text immediately before the selected style for API and ChatGPT transports.
 
-Both count as fixed material in every submission budget. Setting changes invalidate context previews; unconfirmed saves retain the previous confirmed common text. Notebook-context and tool-handling instructions remain managed separately. FastLLM maps effort to OpenAI `reasoning.effort` or Anthropic `output_config.effort` with adaptive thinking where supported. ChatGPT lists the runtime-supported models available to the connected account and their efforts. An unavailable saved ChatGPT model or effort remains selected and blocks a run rather than silently choosing another.
+Both count as fixed material in every submission budget. Setting changes invalidate context previews; unconfirmed saves retain the previous confirmed common text. Notebook-context and tool-handling instructions remain managed separately.
+
+FastLLM maps effort to OpenAI `reasoning.effort` or Anthropic `output_config.effort` with adaptive thinking where supported. ChatGPT lists non-hidden runtime models with compatible bundled metadata and their efforts, without an application model-name allowlist. It uses the runtime-recommended default where supplied. The catalog can be cached. It does not prove per-model subscription access; the runtime validates the selected model again before a submission.
+
+An unavailable saved ChatGPT model or effort remains selected and blocks a run rather than silently choosing another.
 
 Saved API keys take precedence over server environment keys. On macOS/Linux, the default file is `~/.config/nbinlineai/credentials.json`; an absolute `XDG_CONFIG_HOME` changes the configuration root. The browser receives availability and key-source information, never the saved key value. Project environments under the same OS account can share the file. See [key storage](manual/saving-and-privacy.md#where-keys-are-stored) for details.
 
@@ -325,3 +331,5 @@ Paths below are relative to the [source repository](https://github.com/rahuldave
 | `nbinlineai/config.py`, `nbinlineai/credentials.py` | Model capabilities, configuration, and key storage. |
 
 The endpoints are relative to the Jupyter Server base URL. They are `GET nbinlineai/status`, `POST nbinlineai/context-preview`, `POST nbinlineai/prompt`, `POST nbinlineai/action-reply`, `GET/POST nbinlineai/settings/keys`, `DELETE nbinlineai/settings/keys/{backend}`, and the separate authenticated `nbinlineai/subscription/{status,login,login/cancel,disconnect,usage,file-access}` routes. These use Jupyter authentication and kernel-execution authorization; mutating requests also use normal XSRF checks.
+
+Server folder tools report notebook-adjacent `assets/` and `data/` without creating them. Agent directory creation follows the existing scoped file authorization. New automatic media saves use `assets/` and return a notebook-relative link path alongside the server-root-relative path. These conventions do not change kernel cwd. See [Notebook folders](notebook-folders.md).

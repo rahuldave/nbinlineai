@@ -169,3 +169,13 @@ The media guides describe formats, limits, and cleanup for [capture](browser-med
 | [Supporting ecosystem fixture](https://rahuldave.com/nbinlineai/notebooks/data/ecosystem-lesson.html) ([editable source](https://github.com/rahuldave/nbinlineai/blob/main/examples/data/ecosystem-lesson.ipynb)) | Bundled tools and other saved-notebook search exercises | Four source-only cells with fabricated lichen observations. Keep `data/` beside the examples that read it. This is a search fixture with its own readable page, not an executed ecological analysis or a walkthrough. |
 
 [User guide](user-guide.md) | [Tool catalog](tools.md) | [FAQ](faq.md)
+
+## Notebook folder walkthrough
+
+The [notebook folder lesson](https://rahuldave.com/nbinlineai/notebooks/notebook-folders.html) ([editable source](https://github.com/rahuldave/nbinlineai/blob/main/examples/notebook-folders.ipynb)) covers the source update after 0.1.20. Start with Core to inspect shared assets/data locations. Switch to Agent to create directories, repeat the request to check idempotence, and save a small CSV. Return to Core to verify its contents and hash.
+
+Each step explains its setup, expected result and comparison with the file browser. The Python cell computes from literal disposable CSV text without assuming that the kernel sees the server filesystem. Later notes explain media receipt paths and subscription model choices. New questions are runnable exercises; explanatory notes are not fabricated model answers.
+
+The saved answers come from actual server API runs with a real bound kernel and a deterministic model fixture. A browser test repeated the questions in real JupyterLab and checked the resulting files. The saved answers retain their separate API capture provenance.
+
+The [folder guide](https://rahuldave.com/nbinlineai/notebook-folders.html) explains permissions, shared directories, media saves and server versus kernel paths. Existing media lessons retain their recorded filenames, including older `media/` links. New `save_to="auto"` operations use `assets/`.

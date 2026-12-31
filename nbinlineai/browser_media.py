@@ -12,6 +12,7 @@ import io
 import json
 import mimetypes
 import os
+import posixpath
 import secrets
 import stat
 import threading
@@ -665,6 +666,8 @@ class MediaRegistry:
                     if op.cancelled.is_set() or owner_cancelled is None or owner_cancelled.is_set():
                         raise MediaError('cancelled', 'Media save was cancelled')
                     media.path = path
+                    media.metadata['notebook_relative_path'] = self._notebook_relative_path(
+                        path, op.notebook_path)
                     if sidecar is not None:
                         media.metadata['sidecar_path'] = sidecar
                     if op.status not in TERMINAL:
@@ -826,7 +829,7 @@ class MediaRegistry:
             if save_to is not None:
                 batch_directory = save_to
                 if op.name == 'extract_frames' and save_to == 'auto':
-                    batch_directory = (PurePosixPath(op.notebook_path).parent / 'media' /
+                    batch_directory = (PurePosixPath(op.notebook_path).parent / 'assets' /
                                        f'frames-{op.id[:16]}').as_posix()
                 for index, media in enumerate(batch_media):
                     extension = mimetypes.guess_extension(media.mime_type) or '.bin'
@@ -842,6 +845,8 @@ class MediaRegistry:
                         saved.append(sidecar)
                         media.metadata['sidecar_path'] = sidecar
                     media.path = path
+                    media.metadata['notebook_relative_path'] = self._notebook_relative_path(
+                        path, op.notebook_path)
             with self._state_lock:
                 if op.cancelled.is_set() or owner_cancelled is None or owner_cancelled.is_set():
                     raise MediaError('cancelled', 'Batch finalization was cancelled')
@@ -915,7 +920,7 @@ class MediaRegistry:
                   data_suffixes[base_mime][0] if base_mime in data_suffixes else
                   mimetypes.guess_extension(base_mime) or '.bin')
         if save_to == 'auto':
-            relative = notebook_dir / 'media' / f'capture-{secrets.token_hex(8)}{suffix}'
+            relative = notebook_dir / 'assets' / f'capture-{secrets.token_hex(8)}{suffix}'
         else:
             relative = PurePosixPath(save_to)
             if relative.is_absolute() or '..' in relative.parts or '\\' in save_to:
@@ -931,6 +936,10 @@ class MediaRegistry:
         if not path.resolve(strict=False).is_relative_to(self.root):
             raise MediaError('invalid_argument', 'save_to escapes the server root')
         return path
+
+    @staticmethod
+    def _notebook_relative_path(path: str, notebook_path: str) -> str:
+        return posixpath.relpath(path, start=PurePosixPath(notebook_path).parent.as_posix())
 
     def _save(self, owner: Owner, media: Media, save_to: str,
               still_active=lambda: True, *, notebook_path: str | None = None) -> str:
@@ -1345,7 +1354,9 @@ class MediaRegistry:
                     self.media[media.id] = media
                 if sidecar is not None:
                     media.metadata['sidecar_path'] = sidecar
-                descriptor = {**media.descriptor(), 'path': path}
+                descriptor = {**media.descriptor(), 'path': path,
+                              'notebook_relative_path': self._notebook_relative_path(
+                                  path, request_path)}
                 if operation is not None:
                     operation.saved_descriptor = descriptor
                     operation.status = 'completed'

@@ -1,5 +1,7 @@
 # Internal documentation index
 
+The [account and workspace implementation](account_workspace_implementation.md) records the source update after 0.1.20. It covers runtime model choices, effective tool instructions, folder commands and assets/data conventions. It is not a release record.
+
 ## Version 0.1.20 published and verified
 
 The [0.1.20 release record](release_0_1_20_review.md) documents the automatic tool profiles and native notebook handoffs release. Release PR #59 merged as `ba8a771`; the annotated `v0.1.20` tag points there. Both PyPI downloads match audited hashes, and a fresh public-index installation, installed UI and live website checks passed.

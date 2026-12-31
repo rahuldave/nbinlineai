@@ -111,6 +111,8 @@ def _safe_subscription_status(status: dict) -> dict:
                 item["display_name"] = display
             if isinstance(model.get("default_effort"), str) and model["default_effort"] in efforts:
                 item["default_effort"] = model["default_effort"]
+            if model.get("is_default") is True:
+                item["is_default"] = True
             result["models"].append(item)
     usage = status.get("usage")
     result["usage"] = {"state": "unavailable"}
@@ -201,7 +203,8 @@ class StatusHandler(APIHandler):
                 "configured": connected and bool(models),
                 "source": None,
                 "state": subscription["state"],
-                "default_model": models[0]["id"] if models else None,
+                "default_model": next((model["id"] for model in models if model.get("is_default")),
+                                      models[0]["id"] if models else None),
                 "models": [model["id"] for model in models],
             }
             capabilities["openai_codex_subscription"] = {

@@ -583,3 +583,11 @@ Open **Configure AI → Defaults → Common response instructions**. Its default
 ### Does Learning mode guarantee the AI will never reveal a solution?
 
 No. Its instructions ask for Socratic questions and small hints, but this is model guidance, not an enforced assessment restriction. You can edit the style instructions in Configure AI. See [response styles](manual/models-and-styles.md#response-styles).
+
+### Does Core always mean read-only?
+
+Core's automatic notebook and file tools inspect without editing. Optional Media can record and save, and enabled explicit declarations can add write or execution functions. The model receives an explanation based on the final tool set. Check Details for that set before running a question.
+
+### Where should a notebook keep images and data?
+
+The source update uses shared `assets/` and `data/` folders beside the notebook. Core reports whether they exist; Agent can create them explicitly. Automatic media saves now use `assets/`, while older `media/` links remain valid. See [Notebook folders](notebook-folders.md) for examples and path rules. Published 0.1.20 still uses `media/` for automatic saves.

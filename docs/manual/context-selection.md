@@ -14,6 +14,8 @@ The notebook toolbar shows **Context**, the notebook-wide mode, and **Details**.
 
 Open **Details** when you want to inspect the question being previewed, inclusion counts, available automatic and explicit tools, or reasons a tool is unavailable. Clicking an AI question or its linked answer sets that preview target. Clicking another cell's **Include in AI context** checkbox retains it. Even **Full notebook** depends on the question. Its own answer must be excluded, its text consumes budget, and only applicable explicit tool declarations at or above it are available. With no question selected, Details explains how to choose one; the notebook-wide mode can still be changed.
 
+The fixed request instructions also explain the effective tools and their permissions. This explanation follows automatic choices, optional Media, explicit declarations and unavailable tools. It counts toward the character estimate before optional notebook context.
+
 **Check context**, inside Details, is optional. It recalculates the estimate without contacting the AI provider or regenerating an answer, for example after you change a Python value or function. You do not need to press it before **Run AI** or Shift+Enter. Each run calculates its context automatically.
 
 During the check, the button and status show **Checking…**. On success, Details shows **Context checked**, the cell/tool counts and the check time, even if the same cells still fit. A busy kernel or a failed check displays its reason instead of a success message. An edited notebook or changed settings make the earlier result stale; the time is an inspection aid, not a saved promise about the next run.

@@ -227,7 +227,7 @@ def test_auto_frame_batch_uses_one_generated_directory(tmp_path):
         registry.finish_batch(browser, op.id, 'other')
     state = registry.finish_batch(browser, op.id, 'auto')
     names = [item['path'] for item in state['media']]
-    assert names[0].startswith('media/frames-')
+    assert names[0].startswith('assets/frames-')
     assert names[0].rsplit('/', 1)[0] == names[1].rsplit('/', 1)[0]
     assert names[0].endswith('/part-01.png') and names[1].endswith('/part-02.png')
     assert all((tmp_path / (name + '.json')).is_file() for name in names)

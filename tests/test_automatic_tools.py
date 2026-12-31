@@ -36,11 +36,11 @@ class Dispatcher:
 
 def test_profile_catalog_and_none_media_rule():
     core, unavailable = select("core", False, server_unavailable=None, kernel_unavailable=None)
-    assert set(core) == {"list_cells", "read_cell", "server_list_files",
+    assert set(core) == {"list_cells", "read_cell", "server_folder_info", "server_list_files",
                          "server_search_files", "server_read_file"}
     assert unavailable == []
     agent, _ = select("agent", True, server_unavailable=None, kernel_unavailable=None)
-    assert {"replace_cell", "server_replace_file", "run_python", "run_shell",
+    assert {"replace_cell", "server_replace_file", "server_ensure_directory", "run_python", "run_shell",
             "record_camera", "record_microphone"} <= set(agent)
     assert select("none", True, server_unavailable=None, kernel_unavailable=None) == ({}, [])
 
@@ -68,9 +68,10 @@ def test_save_hook_reason_removes_only_automatic_file_writes():
     prepared = asyncio.run(prepare_context(request(auto_tools="agent"), Dispatcher(), "k", object(),
         preview=True, server_context={"scope": object(), "manager": SimpleNamespace(pre_save_hook=lambda: None)}))
     assert {"server_list_files", "server_search_files", "server_read_file"} <= set(prepared[-1])
-    assert {"server_create_file", "server_replace_file"}.isdisjoint(prepared[-1])
+    assert {"server_ensure_directory", "server_create_file", "server_replace_file"}.isdisjoint(prepared[-1])
     unavailable = {item["name"]: item["reason"] for item in prepared[6]["unavailable_tools"]}
-    assert all("save hooks" in unavailable[name] for name in ("server_create_file", "server_replace_file"))
+    assert all("save hooks" in unavailable[name] for name in (
+        "server_ensure_directory", "server_create_file", "server_replace_file"))
 
 
 def test_legacy_explicit_only_and_separate_reference_limits():
